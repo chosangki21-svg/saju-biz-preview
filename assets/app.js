@@ -1372,16 +1372,6 @@ async function exportPng() {
   }
 }
 
-async function canvasToFile() {
-  const c = await buildPngCanvas();
-  return new Promise(res => {
-    c.toBlob(blob => {
-      if (!blob) return res(null);
-      res(new File([blob], `장사운_${ymd(state.fortune.date)}.png`, { type: 'image/png' }));
-    }, 'image/png');
-  });
-}
-
 async function shareCard() {
   const f = state.fortune;
   track('share_clicked');
@@ -1389,14 +1379,8 @@ async function shareCard() {
   const text = kakaoText(f);
   if (navigator.share) {
     try {
-      const data = { title: '사장님 장사운 — 오늘의 부적', text, url };
-      try {
-        if (navigator.canShare) {
-          const file = await canvasToFile();
-          if (file && navigator.canShare({ files: [file] })) data.files = [file];
-        }
-      } catch (e) { /* 이미지 동봉 실패 → 링크만 */ }
-      await navigator.share(data);
+      /* 파일을 동봉하면 일부 브라우저가 링크를 빼고 보낸다. 링크가 반드시 가도록 글·링크만 보낸다. */
+      await navigator.share({ title: '사장님 장사운 — 오늘의 부적', text, url });
       return;
     } catch (e) {
       if (e && e.name === 'AbortError') return;   /* 사용자가 공유를 취소함 */
