@@ -679,7 +679,8 @@ select.input{
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
 /* B3 동네 레이더 히어로: 큰 숫자 세 줄 */
-.radar-hero{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:14px}.rh-row{display:flex;align-items:baseline;gap:12px;padding:16px 0;border-bottom:1px solid var(--line-soft);text-decoration:none;color:inherit}
+.radar-hero{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:14px}
+.rh-row{display:flex;align-items:baseline;gap:12px;padding:16px 0;border-bottom:1px solid var(--line-soft);text-decoration:none;color:inherit}
 .rh-row .rh-k{font-size:17px;color:var(--ink-2);font-weight:600;flex:1;letter-spacing:-.3px}
 .rh-row .rh-n{font-size:34px;color:var(--ink);font-weight:800;letter-spacing:-1.6px;line-height:1;font-variant-numeric:tabular-nums}
 .rh-row .rh-n.hot{color:var(--red)}
