@@ -1194,7 +1194,7 @@ function radarMiniHTML(d, status) {
     <div class="r-head"><span class="nm">우리 동네 장사 분위기</span></div>
     <div class="radar-hero">
       <div class="rh-row"><span class="rh-k">우리 동네 ${esc(bizLabel)}</span><span class="rh-n hot">${c.dong ? fmtNum(c.dong.count) : '-'}</span><span class="rh-u">곳</span></div>
-      <div class="rh-row"><span class="rh-k">${tr.month ? ymLabel(tr.month) : '이번 달'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
+      <div class="rh-row"><span class="rh-k">${tr.month ? ymLabel(tr.month) : '최근'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
       <div class="rh-row" style="border-bottom:0"><span class="rh-k">근처 산단 가동률</span><span class="rh-n">${primary && primary.opRate != null ? primary.opRate : '-'}</span><span class="rh-u">%</span></div>
     </div>
     ${status === 'live' ? '' : '<p class="r-src">지금은 예시 숫자로 보여 드려요. 동네 실데이터를 연결하면 바뀝니다.</p>'}
@@ -1284,7 +1284,7 @@ function renderRadar() {
     const summary = `
       <div class="radar-hero">
         <div class="rh-row"><span class="rh-k">같은 업종 ${esc(bizLabel)}</span><span class="rh-n hot">${c.dong ? fmtNum(c.dong.count) : '-'}</span><span class="rh-u">곳</span></div>
-        <div class="rh-row"><span class="rh-k">${tr.month ? esc(ymLabel(tr.month)) : '이번 달'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
+        <div class="rh-row"><span class="rh-k">${tr.month ? esc(ymLabel(tr.month)) : '최근'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
         <div class="rh-row" style="border-bottom:0"><span class="rh-k">근처 산단 가동률</span><span class="rh-n">${primary && primary.opRate != null ? primary.opRate : '-'}</span><span class="rh-u">%</span></div>
       </div>
       <p class="r-src">${statusLine}</p>`;
@@ -1302,10 +1302,10 @@ function renderRadar() {
 
     const tradeCard = `
       <div class="r-card">
-        <div class="r-head"><span class="nm">이번 달 상가 거래</span></div>
+        <div class="r-head"><span class="nm">최근 상가 거래</span></div>
         <p class="r-sub">${tr.count != null
-          ? `이번 달 우리 동네 상가가 <b>${fmtNum(tr.count)}건</b> 거래됐어요.${tr.prevCount != null ? ' 지난달은 ' + fmtNum(tr.prevCount) + '건이었어요.' : ''}`
-          : '이번 달 거래 내역을 아직 받지 못했어요.'}</p>
+          ? `${tr.month ? esc(ymLabel(tr.month)) + ' 기준 ' : ''}우리 동네 상가가 <b>${fmtNum(tr.count)}건</b> 거래됐어요.${tr.prevCount != null ? ' ' + esc(tr.prevMonth ? ymLabel(tr.prevMonth) : '그 전 달') + '은 ' + fmtNum(tr.prevCount) + '건이었어요.' : ''}`
+          : '최근 거래 내역을 아직 받지 못했어요.'}</p>
         ${uniqTrades(tr.recent).slice(0, 3).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('')}
         <div class="r-src">상업·업무용 부동산 매매 신고 기준이라 나중에 달라질 수 있어요.<br>출처: ${esc(API ? API.sources.trades : '국토교통부 상업업무용 실거래가')}</div>
       </div>`;
