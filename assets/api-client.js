@@ -22,9 +22,9 @@ window.JangsaApi = (function () {
   const BASE = pickBase();
 
   const SOURCES = {
-    stores: '소상공인시장진흥공단_상가(상권)정보',
-    trades: '국토교통부_상업업무용 부동산 매매 실거래가',
-    industry: '한국산업단지공단_산업동향조사'
+    stores: '소상공인시장진흥공단 상가정보',
+    trades: '국토교통부 상업업무용 실거래가',
+    industry: '한국산업단지공단 산업동향조사'
   };
 
   /* ---------- 예시 데이터 (프록시 미연결 시) ----------

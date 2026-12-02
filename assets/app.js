@@ -262,7 +262,7 @@ function myChart(profile) {
    ========================================================= */
 const BIZ = {
   food: {
-    label: '음식점', el: '화', ch: '火', sub: '주방 화력·회전',
+    label: '음식점', el: '화', ch: '火', sub: '주방·회전',
     metrics: ['점심 회전', '재료 회전', '주방 화력', '단골 재방문'],
     advice: [
       '점심 회전이 곧 오늘의 매출입니다. 11시 20분 전에 세팅을 끝내 두세요.',
@@ -304,7 +304,7 @@ const BIZ = {
     ]
   },
   cafe: {
-    label: '카페', el: '수', ch: '水', sub: '테이크아웃·시즌 음료',
+    label: '카페', el: '수', ch: '水', sub: '테이크아웃·음료',
     metrics: ['테이크아웃 동선', '시즌 음료', '객단가', '재방문'],
     advice: [
       '오전 테이크아웃 동선이 오늘 매출을 가릅니다. 8시 30분에 원두를 먼저 내리세요.',
@@ -344,7 +344,7 @@ const BIZ = {
     ]
   },
   retail: {
-    label: '소매/매장', el: '금', ch: '金', sub: '진열·재고 회전',
+    label: '소매/매장', el: '금', ch: '金', sub: '진열·재고',
     metrics: ['진열 노출', '재고 회전', '객단가', '단골 구매'],
     advice: [
       '눈에 잘 띄는 진열 한 곳이 오늘 매출을 만듭니다. 입구 코너부터 보세요.',
@@ -383,7 +383,7 @@ const BIZ = {
     ]
   },
   factory: {
-    label: '제조/공장', el: '토', ch: '土', sub: '설비·공정·납기',
+    label: '제조/공장', el: '토', ch: '土', sub: '설비·납기',
     metrics: ['설비 가동', '불량률', '납기', '재고'],
     advice: [
       '흙의 기운이 두터운 날, 설비를 세우고 공정을 다지는 데 좋습니다.',
@@ -461,7 +461,7 @@ const BIZ = {
     ]
   },
   online: {
-    label: '온라인/기타', el: '금', ch: '金', sub: '상세·광고·재구매',
+    label: '온라인/기타', el: '금', ch: '金', sub: '상세·광고',
     metrics: ['상품 상세', '광고 효율', '객단가', '재구매'],
     advice: [
       '상품 상세 첫 문장만 고쳐도 전환이 달라지는 날입니다.',
@@ -601,6 +601,12 @@ function fmtHour(h) {
   if (hh === 12) return '오후 12:00';
   return '오후 ' + (hh - 12) + ':00';
 }
+function hourSpan(a, b) {
+  const A = fmtHour(a), B = fmtHour(b);
+  const pa = A.slice(0, 2), pb = B.slice(0, 2);
+  const ah = A.replace(':00', ''), bh = B.replace(':00', '');
+  return pa === pb ? `${ah}시~${bh.slice(3)}시` : `${ah}시~${bh}시`;
+}
 
 function computeFortune(profile, d) {
   const P = pillars(d);
@@ -653,7 +659,7 @@ function computeFortune(profile, d) {
     return {
       ...s, hp, he, sc,
       label: `${BRANCHES[s.b].ch}時`, kr: BRANCHES[s.b].kr,
-      time: `${fmtHour(s.from)} ~ ${fmtHour(s.to)}`
+      time: hourSpan(s.from, s.to)
     };
   }).sort((a, b) => b.sc - a.sc);
 
@@ -868,11 +874,11 @@ function bizChipsHTML(sel) {
   return BIZ_ORDER.map(k => `<button type="button" class="chip${k === sel ? ' on' : ''}" data-biz="${k}">${BIZ[k].label}</button>`).join('');
 }
 function gradeOf(v) {
-  if (v >= 92) return ['아주 좋음', 'hot'];
-  if (v >= 85) return ['좋음', 'good'];
-  if (v >= 76) return ['보통', 'mid'];
-  if (v >= 68) return ['무난', 'mid'];
-  return ['쉬어가기', 'low'];
+  if (v >= 92) return ['아주 좋아요', 'hot'];
+  if (v >= 85) return ['좋아요', 'good'];
+  if (v >= 76) return ['보통이에요', 'mid'];
+  if (v >= 68) return ['무난해요', 'mid'];
+  return ['쉬어가세요', 'low'];
 }
 const S_ICONS = {
   biz: '<svg viewBox="0 0 24 24"><path d="M4 17.6 9.4 11.4l3.4 3.1L20 7"/><path d="M15.4 7H20v4.6"/><path d="M4 20.4h16"/></svg>',
@@ -895,10 +901,9 @@ function scoreCardsHTML(f) {
   return cards.map(c => {
     const [label, cls] = gradeOf(c.v);
     return `<div class="s-card">
-      <span class="s-ico" aria-hidden="true">${S_ICONS[c.k]}</span>
-      <span class="s-name">${c.nm}</span>
       <span class="s-num ${c.tone}"><b>${c.v}</b><i>점</i></span>
-      <span class="s-grade ${cls}"><i></i>${label}</span>
+      <span class="s-name">${c.nm}</span>
+      <span class="s-grade ${cls}">${label}</span>
     </div>`;
   }).join('');
 }
@@ -916,7 +921,7 @@ function renderHome() {
   setAmuletSeal(f.seal);
 
   $('#homeRibbon').innerHTML =
-    `<span>${esc(biz.label)}</span><span>${f.gz}(${f.gzKr})일 · ${f.shin}(${f.shinKr})</span><span class="seal">${esc(f.bandLabel)}</span>`;
+    `<span>${esc(biz.label)}</span><span>${f.gzKr}일</span><span class="seal">${esc(f.bandLabel)}</span>`;
 
   $('#homeScores').innerHTML = scoreCardsHTML(f);
 
@@ -926,8 +931,8 @@ function renderHome() {
   const done = ck.done;
   $('#checkCard').innerHTML = `
     <div class="check-top">
-      <span class="nm">오늘의 가게 체크</span>
-      <span class="cnt">${biz.label} · 1가지</span>
+      <span class="nm">오늘 하나만 해 보세요</span>
+      <span class="cnt">${biz.label}</span>
     </div>
     <button class="check-row${done ? ' done' : ''}" id="checkRow" role="checkbox" aria-checked="${done}">
       <span class="check-box" aria-hidden="true">
@@ -936,17 +941,15 @@ function renderHome() {
       <span class="check-txt">${esc(ck.text)}</span>
     </button>
     <div class="check-meta">
-      <span>이번 주 <b>${weekDoneCount()}번</b> 완료</span><i class="dot"></i>
-      <span>연속 <b>${streakDays()}일</b></span><i class="dot"></i>
-      <span>누적 <b>${totalDoneCount()}일</b></span>
+      <span>이번 주 <b>${weekDoneCount()}번</b> · ${streakDays() > 0 ? '<b>' + streakDays() + '일</b>째 이어지는 중' : '오늘부터 시작'} · 지금까지 <b>${totalDoneCount()}번</b></span>
     </div>
     ${affs.length ? `<div class="affil">
-      <span class="ttl">이 체크에 필요한 준비물 · 제휴</span>
+      <span class="ttl">이 체크에 필요한 것</span>
       <div class="affil-chips">
         ${affs.map(a => `<a class="affil-chip" href="${esc(a.url)}" target="_blank" rel="sponsored noopener noreferrer" data-affil="${esc(a.id)}">${esc(a.title)}<em>제휴</em></a>`).join('')}
       </div>
     </div>` : ''}
-    ${done ? rewardHTML(f) : `<p class="hint" style="margin-top:9px">체크를 마치면 <b>내일 운세 미리보기</b>와 <b>금전운 부적</b>이 열립니다.</p>`}`;
+    ${done ? rewardHTML(f) : `<p class="hint" style="margin-top:12px">체크를 마치면 <b>내일 운세</b>와 <b>금전운 부적</b>을 미리 보여 드려요.</p>`}`;
 
   const row = $('#checkRow');
   if (row) row.addEventListener('click', () => toggleCheck(ck));
@@ -961,17 +964,17 @@ function renderHome() {
   /* 업종 맞춤 해석 · 주의 · 추천 행동 */
   $('#trio').innerHTML = `
     <div class="card">
-      <h4><span class="k">해석</span>오늘 ${esc(biz.label)}에는</h4>
+      <h4>오늘 ${esc(biz.label)}에는</h4>
       <p>${esc(f.reading)}</p>
     </div>
     <div class="card">
-      <h4><span class="k warn">주의</span>오늘 조심할 것</h4>
+      <h4>오늘 조심할 것</h4>
       <ul style="margin:0;padding:0;list-style:none">
-        ${f.cautions.map(t => `<li class="li bad"><span class="n">✕</span><span>${esc(t)}</span></li>`).join('')}
+        ${f.cautions.map(t => `<li class="li bad"><span class="n">!</span><span>${esc(t)}</span></li>`).join('')}
       </ul>
     </div>
     <div class="card">
-      <h4><span class="k action">행동</span>오늘 할 일 3가지</h4>
+      <h4>오늘 할 일 세 가지</h4>
       <ul style="margin:0;padding:0;list-style:none">
         ${f.actions.map((t, i) => `<li class="li"><span class="n">${i + 1}</span><span>${esc(t)}</span></li>`).join('')}
       </ul>
@@ -979,10 +982,10 @@ function renderHome() {
 
   /* 시간대 */
   $('#hourCard').innerHTML = `
-    <div class="card-title"><span class="nm">오늘의 시간대</span><span class="badge">${f.gz}일 기준</span></div>
-    <div class="slot"><span class="tag hot">대박</span><span class="t">${f.best.time}</span><span class="b">${f.best.label} · 가장 강한 흐름</span></div>
-    <div class="slot"><span class="tag">좋음</span><span class="t">${f.second.time}</span><span class="b">${f.second.label} · 보조 흐름</span></div>
-    <div class="slot"><span class="tag warn">피할 시간</span><span class="t">${f.worst.time}</span><span class="b">${f.worst.label} · 큰 결정은 피하세요</span></div>
+    <div class="card-title"><span class="nm">손님이 몰리는 시간</span></div>
+    <div class="hour-big"><span class="hb-k">제일 좋음</span><span class="hb-t">${f.best.time}</span><span class="hb-d">${f.best.label}</span></div>
+    <div class="hour-big"><span class="hb-k">좋음</span><span class="hb-t">${f.second.time}</span><span class="hb-d">${f.second.label}</span></div>
+    <div class="hour-big" style="border-bottom:0"><span class="hb-k bad">피할 때</span><span class="hb-t">${f.worst.time}</span><span class="hb-d">큰 결정은 미루세요</span></div>
     <p style="margin-top:10px">${esc(f.hourNote)}</p>`;
 
   track('fortune_view');
@@ -997,7 +1000,7 @@ function toggleCheck(ck) {
   saveState();
   if (next) track('task_completed');
   renderHome();
-  toast(next ? '오늘의 가게 체크를 마쳤습니다' : '체크를 취소했습니다');
+  toast(next ? '오늘 체크 끝! 내일 운세도 열렸어요' : '체크를 취소했어요');
 }
 
 /* ---------- 보상 · 제휴 · 동네 레이더 ---------- */
@@ -1020,18 +1023,18 @@ function rewardHTML(f) {
     <div class="reward">
       <div class="reward-head">
         <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.7 9.4 17l9-10"/></svg>
-        오늘 체크 완료 — 보상이 열렸습니다
+        오늘 체크 끝, 여기부터 보여 드릴게요
       </div>
       <div class="reward-grid">
         <button class="reward-item" id="rwTomorrow" type="button">
-          <b>내일 운세 미리보기</b>
+          <b>내일 운세 미리 보기</b>
           <span>${dstr(tm)} · ${tf.total}점 ${esc(tf.headline)}</span>
-          <span class="mini-tag">무료 · 체크 보상</span>
+          <span class="mini-tag">체크하면 무료</span>
         </button>
         <button class="reward-item${jaeOpen ? '' : ' locked'}" id="rwJae" type="button">
-          <b>추가 금전운 부적</b>
-          <span>재물운 ${f.jae}점 · 오늘 쓸 돈의 방향</span>
-          <span class="mini-tag">${jaeOpen ? '오늘 열림' : '보상형 광고'}</span>
+          <b>금전운 부적 하나 더</b>
+          <span>재물운 ${f.jae}점, 오늘 돈 쓸 방향</span>
+          <span class="mini-tag">${jaeOpen ? '오늘 열려 있어요' : '광고 보고 열기'}</span>
         </button>
       </div>
     </div>`;
@@ -1042,7 +1045,7 @@ function openTomorrowSheet() {
   const f = computeFortune(state.profile, t);
   openSheet('내일 운세 미리보기', `
     <div class="card" style="margin-top:2px;border-color:#EFE6D2;background:#FFFDF7">
-      <div class="card-title"><span class="nm">${dateLabel(t)}</span><span class="badge">${f.gz}日 · ${f.shin}(${f.shinKr})일</span></div>
+      <div class="card-title"><span class="nm">${dateLabel(t)}</span><span class="badge">${f.gzKr}일 · ${f.shinKr}일</span></div>
       <div class="r-big" style="margin-top:8px"><b>${f.total}</b><small>점 · ${f.bandLabel}</small></div>
       <p style="margin-top:8px">${esc(f.headline)}</p>
       <div class="slot" style="margin-top:10px"><span class="tag hot">대박</span><span class="t">${f.best.time}</span><span class="b">${f.best.label}</span></div>
@@ -1052,7 +1055,7 @@ function openTomorrowSheet() {
       <ul style="margin:0;padding:0;list-style:none">
         ${f.actions.slice(0, 2).map((x, i) => `<li class="li"><span class="n">${i + 1}</span><span>${esc(x)}</span></li>`).join('')}
       </ul>
-      <p class="hint">내일 아침에 오늘 부적과 바뀝니다. 체크를 마친 날에만 미리 보여 드립니다.</p>
+      <p class="hint">내일 아침에 새 부적으로 바뀌어요. 체크를 마친 날에만 미리 보여 드려요.</p>
     </div>`);
   track('tomorrow_preview');
 }
@@ -1072,7 +1075,7 @@ function openJaeAmulet() {
         <div class="kv"><span>오늘 쓸 돈</span><b>${f.jae >= 85 ? '씨앗에 쓰면 남습니다' : f.jae >= 76 ? '정해 둔 곳에만' : '오늘은 묶어 두세요'}</b></div>
         <div class="kv"><span>대박 시간</span><b>${f.best.time}</b></div>
       </div>
-      <p class="hint" style="text-align:center">오늘 하루 열려 있습니다. 내일 체크를 마치면 다시 열립니다.</p>`);
+      <p class="hint" style="text-align:center">오늘 하루만 열려 있어요. 내일 체크를 마치면 다시 열려요.</p>`);
     renderHome();
   };
   const already = state.data.unlocks && state.data.unlocks.jae === kstYmd();
@@ -1120,7 +1123,7 @@ function ymLabel(ym) {
   const s = String(ym);
   if (/^\d{6}$/.test(s)) return `${s.slice(0, 4)}년 ${Number(s.slice(4, 6))}월`;
   const m = s.match(/^(\d{4})-(\d{2})$/);
-  if (m) return `${m[1]}년 ${Number(m[2])}분기`;
+  if (m) return `${m[1]}년 ${Number(m[2])}월`;
   return s;
 }
 function regionLabel() {
@@ -1167,7 +1170,7 @@ function loadRadar(force) {
 }
 function statusChip(status) {
   const live = status === 'live';
-  return `<span class="r-status ${live ? 'live' : 'sample'}">${live ? '실데이터' : '예시 데이터'}</span>`;
+  return `<span class="r-status ${live ? 'live' : 'sample'}">${live ? '공공데이터' : '예시 데이터'}</span>`;
 }
 function competitorLine(c) {
   if (!c) return '같은 업종 경쟁점 정보를 불러오지 못했습니다.';
@@ -1186,33 +1189,33 @@ function uniqTrades(list) {
 function radarMiniHTML(d, status) {
   const c = d.competitors || {}, tr = d.trades || {}, ind = d.industry || {};
   const primary = ind.primary || (ind.complexes && ind.complexes[0]) || null;
+  const bizLabel = BIZ[state.profile.biz || 'food'].label;
   return `
-    <div class="r-head">
-      <span class="nm">동네 레이더</span>
-      ${statusChip(status)}
-      <span class="badge">${esc(regionLabel())}</span>
+    <div class="r-head"><span class="nm">우리 동네 장사 분위기</span></div>
+    <div class="radar-hero">
+      <div class="rh-row"><span class="rh-k">우리 동네 ${esc(bizLabel)}</span><span class="rh-n hot">${c.dong ? fmtNum(c.dong.count) : '-'}</span><span class="rh-u">곳</span></div>
+      <div class="rh-row"><span class="rh-k">${tr.month ? ymLabel(tr.month) : '이번 달'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
+      <div class="rh-row" style="border-bottom:0"><span class="rh-k">근처 산단 가동률</span><span class="rh-n">${primary && primary.opRate != null ? primary.opRate : '-'}</span><span class="rh-u">%</span></div>
     </div>
-    <div class="r-line"><span>같은 업종 경쟁점</span><b>${c.dong ? fmtNum(c.dong.count) + '곳' : '-'}</b></div>
-    <div class="r-line"><span>최근 상가 실거래</span><b>${tr.month ? ymLabel(tr.month) + ' ' + fmtNum(tr.count) + '건' : '-'}</b></div>
-    <div class="r-line"><span>인근 산단 가동률</span><b>${primary && primary.opRate != null ? primary.opRate + '%' : '-'}</b></div>
-    <button class="btn-mini" id="radarMiniGo" type="button" style="margin-top:11px">레이더 자세히 보기</button>`;
+    ${status === 'live' ? '' : '<p class="r-src">지금은 예시 숫자로 보여 드려요. 동네 실데이터를 연결하면 바뀝니다.</p>'}
+    <button class="btn-ghost" id="radarMiniGo" type="button" style="margin-top:16px">동네 레이더 더 보기</button>`;
 }
 function renderRadarMini() {
   const el = $('#radarMini');
   if (!el) return;
   const reg = state.profile.region || {};
-  if (!reg.signguCd) {
-    el.innerHTML = `<div class="r-head"><span class="nm">동네 레이더</span><span class="badge">${esc(regionLabel())}</span></div>
-      <p class="r-sub" style="margin-top:10px">동네를 한 번 확인하면 같은 업종 경쟁점·상가 실거래·인근 산단이 열립니다.</p>
-      <button class="btn-mini" id="radarMiniSetup" type="button" style="margin-top:10px">동네 확인하기</button>`;
+  if (!reg.sigungu && !reg.dong) {
+    el.innerHTML = `<div class="r-head"><span class="nm">우리 동네 장사 분위기</span></div>
+      <p class="r-sub" style="margin-top:12px">동네를 한 번 확인하면 같은 업종 가게 수, 상가 거래, 근처 산단까지 보여 드려요.</p>
+      <button class="btn-ghost" id="radarMiniSetup" type="button" style="margin-top:16px">동네 확인하기</button>`;
     const b = $('#radarMiniSetup');
     if (b) b.addEventListener('click', () => { state.setup.returnTo = 'my'; showScreen('setup'); });
     return;
   }
-  el.innerHTML = `<div class="r-head"><span class="nm">동네 레이더</span><span class="badge">${esc(regionLabel())}</span></div>
-    <div class="skeleton" style="margin-top:12px"></div>
-    <div class="skeleton" style="margin-top:8px;width:74%"></div>
-    <div class="skeleton" style="margin-top:8px;width:58%"></div>`;
+  el.innerHTML = `<div class="r-head"><span class="nm">우리 동네 장사 분위기</span></div>
+    <div class="skeleton" style="margin-top:16px"></div>
+    <div class="skeleton" style="margin-top:10px;width:74%"></div>
+    <div class="skeleton" style="margin-top:10px;width:58%"></div>`;
   loadRadar().then(r => {
     if (state.screen !== 'home' && !$('#radarMini')) return;
     const host = $('#radarMini');
@@ -1250,17 +1253,18 @@ function renderRadar() {
   if (!host) return;
   $('#radarSub').textContent = regionLabel();
   const reg = state.profile.region || {};
-  if (!reg.signguCd) {
+  if (!reg.sigungu && !reg.dong) {
     host.innerHTML = `
       <div class="setup-intro">
         <b>동네를 먼저 확인해 주세요</b>
-        <p>같은 업종 경쟁점·상가 실거래·인근 산단은 시/군/구·동을 확인한 뒤에 열립니다.</p>
-        <button class="btn-primary" id="radarGoSetup" style="margin-top:12px">동네 확인하기</button>
+        <p>같은 업종 가게 수, 상가 거래, 근처 산단은 동네를 확인한 뒤에 보여 드려요.</p>
+        <button class="btn-primary" id="radarGoSetup" style="margin-top:14px">동네 확인하기</button>
       </div>
-      <div class="r-card"><div class="r-head"><span class="nm">무엇을 보여 드리나요</span></div>
-        <div class="r-line"><span>① 같은 업종 경쟁점 수</span><b>상가(상권)정보</b></div>
-        <div class="r-line"><span>② 최근 상가 실거래 건수</span><b>상업업무용 실거래가</b></div>
-        <div class="r-line"><span>③ 인근 산단 가동률·고용</span><b>산업동향조사</b></div>
+      <div class="r-card">
+        <div class="r-head"><span class="nm">무엇을 보여 드리나요</span></div>
+        <div class="r-line"><span>같은 업종 가게 수</span><b>상가정보</b></div>
+        <div class="r-line"><span>이번 달 상가 거래</span><b>실거래가</b></div>
+        <div class="r-line"><span>근처 산단 가동률</span><b>산업동향</b></div>
       </div>`;
     const b = $('#radarGoSetup');
     if (b) b.addEventListener('click', () => { state.setup.returnTo = 'my'; showScreen('setup'); });
@@ -1272,72 +1276,77 @@ function renderRadar() {
     const d = r.data || {};
     const c = d.competitors || {}, tr = d.trades || {}, ind = d.industry || {};
     const primary = ind.primary || (ind.complexes && ind.complexes[0]) || null;
+    const bizLabel = BIZ[state.profile.biz || 'food'].label;
     const statusLine = r.status === 'live'
-      ? `공공데이터 기준 · 상가 ${esc(d.competitors && d.competitors.asOf ? ymLabel(d.competitors.asOf) : '-')} · 거래 ${esc(tr.month ? ymLabel(tr.month) : '-')} · 산단 ${esc(ind.month ? ymLabel(ind.month) : '-')}`
-      : '예시 데이터 — 프록시가 연결되면 사장님 동네 실데이터로 바뀝니다.';
+      ? `공공데이터 기준 · 상가 ${esc(c.asOf ? ymLabel(c.asOf) : '-')} · 거래 ${esc(tr.month ? ymLabel(tr.month) : '-')} · 산단 ${esc(ind.month ? ymLabel(ind.month) : '-')}`
+      : '지금은 예시 숫자로 보여 드려요. 공공데이터가 연결되면 사장님 동네 숫자로 바뀝니다.';
+
+    const summary = `
+      <div class="radar-hero">
+        <div class="rh-row"><span class="rh-k">같은 업종 ${esc(bizLabel)}</span><span class="rh-n hot">${c.dong ? fmtNum(c.dong.count) : '-'}</span><span class="rh-u">곳</span></div>
+        <div class="rh-row"><span class="rh-k">${tr.month ? esc(ymLabel(tr.month)) : '이번 달'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
+        <div class="rh-row" style="border-bottom:0"><span class="rh-k">근처 산단 가동률</span><span class="rh-n">${primary && primary.opRate != null ? primary.opRate : '-'}</span><span class="rh-u">%</span></div>
+      </div>
+      <p class="r-src">${statusLine}</p>`;
 
     const compCard = `
       <div class="r-card">
-        <div class="r-head"><span class="nm">① 같은 업종 경쟁점</span>${statusChip(r.status)}</div>
-        <div class="r-big"><b>${c.dong ? fmtNum(c.dong.count) : '-'}</b><small>곳 · ${esc((c.dong && c.dong.name) || '행정동')} 기준</small></div>
-        <div class="r-line"><span>${esc((c.label || '업종') + ' · ' + ((c.signgu && c.signgu.name) || '시군구'))}</span><b>${c.signgu ? fmtNum(c.signgu.count) + '곳' : '-'}</b></div>
-        <div class="r-line"><span>기준월</span><b>${esc(c.asOf ? ymLabel(c.asOf) : '-')}</b></div>
-        <p class="r-sub">${c.dong ? `같은 행정동에 같은 업종이 ${fmtNum(c.dong.count)}곳 있습니다.` : '이 업종은 상가업소 데이터에 잡히지 않습니다.'}</p>
-        <div class="r-src">출처: ${esc(API ? API.sources.stores : '소상공인시장진흥공단 상가(상권)정보')}</div>
+        <div class="r-head"><span class="nm">같은 업종 가게</span></div>
+        <p class="r-sub">${c.dong
+          ? `우리 동네에 같은 ${esc(bizLabel)}이 <b>${fmtNum(c.dong.count)}곳</b> 있어요.`
+          : '이 업종은 상가 데이터에 잘 안 잡혀요.'}</p>
+        <div class="r-line"><span>${esc((c.signgu && c.signgu.name) || '시군구')} 전체</span><b>${c.signgu ? fmtNum(c.signgu.count) + '곳' : '-'}</b></div>
+        <div class="r-line"><span>기준</span><b>${esc(c.asOf ? ymLabel(c.asOf) : '-')}</b></div>
+        <div class="r-src">출처: ${esc(API ? API.sources.stores : '소상공인시장진흥공단 상가정보')}</div>
       </div>`;
 
     const tradeCard = `
       <div class="r-card">
-        <div class="r-head"><span class="nm">② 최근 상가 실거래</span>${statusChip(r.status)}</div>
-        <div class="r-big"><b>${tr.count != null ? fmtNum(tr.count) : '-'}</b><small>건 · ${esc(tr.month ? ymLabel(tr.month) : '-')}</small></div>
-        <div class="r-line"><span>지난달</span><b>${tr.prevCount != null ? fmtNum(tr.prevCount) + '건 (' + esc(ymLabel(tr.prevMonth)) + ')' : '-'}</b></div>
-        ${uniqTrades(tr.recent).slice(0, 2).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('')}
-        <p class="r-sub">상업·업무용 부동산 매매 신고 기준입니다. 해제·정정으로 나중에 달라질 수 있습니다.</p>
-        <div class="r-src">출처: ${esc(API ? API.sources.trades : '국토교통부 상업업무용 부동산 매매 실거래가')}</div>
+        <div class="r-head"><span class="nm">이번 달 상가 거래</span></div>
+        <p class="r-sub">${tr.count != null
+          ? `이번 달 우리 동네 상가가 <b>${fmtNum(tr.count)}건</b> 거래됐어요.${tr.prevCount != null ? ' 지난달은 ' + fmtNum(tr.prevCount) + '건이었습니다.' : ''}`
+          : '이번 달 거래 내역을 아직 받지 못했어요.'}</p>
+        ${uniqTrades(tr.recent).slice(0, 3).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('')}
+        <div class="r-src">상업·업무용 부동산 매매 신고 기준이라 나중에 달라질 수 있어요.<br>출처: ${esc(API ? API.sources.trades : '국토교통부 상업업무용 실거래가')}</div>
       </div>`;
 
     const indCard = `
       <div class="r-card">
-        <div class="r-head"><span class="nm">③ 인근 산단 동향</span>${statusChip(r.status)}</div>
-        ${primary ? `<div class="r-big"><b>${primary.opRate != null ? primary.opRate : '-'}</b><small>% 가동률 · ${esc(primary.name)}</small></div>
-        <div class="r-line"><span>고용 인원</span><b>${primary.emp != null ? fmtNum(primary.emp) + '명' : '-'}</b></div>`
-        : `<p class="r-sub">인근 국가산단 통계를 찾지 못했습니다. 시/도 평균으로 보여 드립니다.</p>`}
-        <div class="r-line"><span>기준 분기</span><b>${esc(ind.month ? ymLabel(ind.month) : '-')}</b></div>
-        <p class="r-sub">${primary && primary.emp != null ? `${esc(primary.name)} 종사자 약 ${fmtNum(primary.emp)}명 — 점심·단체·거래처 수요가 모이는 곳입니다.` : '산단 종사자가 곧 점심·단체 수요입니다.'}</p>
-        <div class="r-src">출처: ${esc(API ? API.sources.industry : '한국산업단지공단 산업동향조사')} · 분기 단위 제공</div>
+        <div class="r-head"><span class="nm">근처 산단</span></div>
+        ${primary ? `<p class="r-sub"><b>${esc(primary.name)}</b> 가동률이 ${primary.opRate != null ? primary.opRate + '%' : '-'}예요.${primary.emp != null ? ' 여기서 일하는 사람이 약 ' + fmtNum(primary.emp) + '명입니다.' : ''}</p>
+        <div class="r-line"><span>종사자</span><b>${primary.emp != null ? fmtNum(primary.emp) + '명' : '-'}</b></div>`
+        : `<p class="r-sub">근처 국가산단 통계를 찾지 못했어요.</p>`}
+        <div class="r-line"><span>기준</span><b>${esc(ind.month ? ymLabel(ind.month) : '-')}</b></div>
+        <p class="r-sub">산단 사람들이 점심·단체·거래처 수요로 이어집니다.</p>
+        <div class="r-src">출처: ${esc(API ? API.sources.industry : '한국산업단지공단 산업동향조사')} · 분기 단위</div>
       </div>`;
 
     const tipCard = `
       <div class="r-card">
-        <div class="r-head"><span class="nm">수요 연결 팁</span><span class="badge">${esc(BIZ[state.profile.biz || 'food'].label)}</span></div>
-        <div class="r-tip"><b>오늘 쓸 한 줄</b><br>${esc(requiredTip(state.profile.biz || 'food', d))}</div>
-        <p class="r-src" style="margin-top:9px">${esc(statusLine)}</p>
+        <div class="r-head"><span class="nm">오늘 써 먹을 한마디</span></div>
+        <div class="r-tip">${esc(requiredTip(state.profile.biz || 'food', d))}</div>
       </div>`;
 
     const deepRows = DEEP.map(it => {
       const open = state.data.unlocks && state.data.unlocks.radar && state.data.unlocks.radar[it.id] === kstYmd();
       return `<div class="r-lock">
-        <span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg></span>
         <span class="tx"><b>${esc(it.title)}</b><span>${esc(it.desc)}</span></span>
         <span class="go">
-          <button class="btn-mini" data-deep="${it.id}" type="button">${open ? '열림 · 다시 보기' : '광고 보고 열기'}</button>
-          <button class="btn-mini pro" data-pro="${it.id}" type="button">PRO 예정</button>
+          <button class="btn-mini" data-deep="${it.id}" type="button">${open ? '다시 보기' : '광고 보고 열기'}</button>
+          <button class="btn-mini pro" data-pro="${it.id}" type="button">PRO 준비 중</button>
         </span>
       </div>`;
     }).join('');
 
     host.innerHTML = `
-      <div class="setup-intro" style="margin-bottom:12px">
-        <b>${esc(regionLabel())}</b>
-        <p>무료 미리보기 3가지입니다. 상세 리포트는 보상형 광고로 열리거나, PRO 리포트(예정)로 제공됩니다.</p>
-      </div>
+      ${summary}
       ${compCard}${tradeCard}${indCard}${tipCard}
       <div class="r-card">
-        <div class="r-head"><span class="nm">심화 리포트</span><span class="badge">잠금</span></div>
+        <div class="r-head"><span class="nm">더 깊이 보기</span></div>
         ${deepRows}
       </div>
       <div id="deepDetail"></div>
-      <p class="hint" style="text-align:center;margin-top:12px">공공데이터는 신고·조사 기준이라 지금 가게와 다를 수 있습니다. 참고용으로만 봐 주세요.</p>`;
+      <p class="foot-note">공공데이터는 신고·조사 기준이라 지금 가게와 다를 수 있어요.<br>참고용으로만 봐 주세요.</p>`;
 
     $$('#radarBody [data-deep]').forEach(b => b.addEventListener('click', () => unlockDeep(b.dataset.deep)));
     $$('#radarBody [data-pro]').forEach(b => b.addEventListener('click', () => {
@@ -1428,7 +1437,7 @@ function renderAnalysis() {
       ${pillarBoxHTML('月', chart.month, '', chart)}
       ${pillarBoxHTML('年', chart.year, '', chart)}
     </div>
-    <p class="hint" style="margin-top:10px">일간 <b style="color:#A87F2C">${STEMS[chart.day.s].ch}(${STEMS[chart.day.s].kr}·${STEMS[chart.day.s].el})</b>이 사장님의 중심 기운입니다. 아래 작은 글씨는 그 기운에서 본 십성입니다.</p>`
+    <p class="hint" style="margin-top:12px">일간 <b style="color:#8A6A1F">${STEMS[chart.day.s].ch}(${STEMS[chart.day.s].kr}·${STEMS[chart.day.s].el})</b>이 사장님의 중심 기운이에요. 아래 글자는 그 기운에서 본 십성입니다.</p>`
     : `<div class="card" style="border-color:#EFDFC0;background:#FFFDF7;margin-top:0">
         <p>생년월일을 넣으면 사장님 사주(사주팔자)와 십성까지 함께 봅니다. 지금은 오늘 일진과 업종 기운만 반영했습니다.</p>
         <button class="btn-ghost" data-go="my" style="margin-top:10px">생년월일 넣기</button>
@@ -1454,19 +1463,19 @@ function renderAnalysis() {
   const tenRows = (() => {
     if (!chart) return '';
     const rows = [];
-    rows.push(['오늘 천간 ' + STEMS[f.P.day.s].ch, tenGod(chart.day.s, f.P.day.s)]);
+    rows.push(['오늘 천간 ' + STEMS[f.P.day.s].kr, tenGod(chart.day.s, f.P.day.s)]);
     const hid = HIDDEN[BRANCHES[f.P.day.b].ch][0];
-    rows.push(['오늘 지지 ' + BRANCHES[f.P.day.b].ch + '의 정기', tenGod(chart.day.s, STEMS.findIndex(s => s.ch === hid))]);
-    rows.push(['올해 천간 ' + STEMS[f.P.year.s].ch, tenGod(chart.day.s, f.P.year.s)]);
-    rows.push(['이번 달 천간 ' + STEMS[f.P.month.s].ch, tenGod(chart.day.s, f.P.month.s)]);
+    rows.push(['오늘 지지 ' + BRANCHES[f.P.day.b].kr + '의 속 기운', tenGod(chart.day.s, STEMS.findIndex(s => s.ch === hid))]);
+    rows.push(['올해 천간 ' + STEMS[f.P.year.s].kr, tenGod(chart.day.s, f.P.year.s)]);
+    rows.push(['이번 달 천간 ' + STEMS[f.P.month.s].kr, tenGod(chart.day.s, f.P.month.s)]);
     return `<div class="ten-list">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
   })();
 
   $('#anBody').innerHTML = `
     <div class="hero">
       <div class="big">${f.total}<small>점</small></div>
-      <div class="cap">오늘의 장사운 · ${f.gz}(${f.gzKr})日 ${f.shin}(${f.shinKr})일</div>
-      <div class="badge">${f.bandLabel} · ${f.seal}</div>
+      <div class="cap">오늘의 장사운 · ${f.gzKr}일 · ${f.shinKr}일</div>
+      <div class="badge">${f.bandLabel}</div>
       <div class="sub-scores">
         <div><div class="k">재물운</div><div class="v">${f.jae}</div></div>
         <div><div class="k">손님운</div><div class="v">${f.son}</div></div>
@@ -1475,15 +1484,15 @@ function renderAnalysis() {
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="nm">사장님 사주</span><span class="badge">${chart ? '만세력 계산' : '생년월일 미입력'}</span></div>
+      <div class="card-title"><span class="nm">사장님 사주</span><span class="badge">${chart ? '생일로 계산' : '생일 미입력'}</span></div>
       ${saju}
       ${chart ? `<div class="el-bar" style="margin-top:14px">${elBar}</div><p class="hint" style="text-align:center">사주 글자의 오행 분포입니다.</p>` : ''}
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="nm">오늘 일진과 사장님</span></div>
-      <div class="kv"><span>오늘 일진</span><b>${f.gz}(${f.gzKr})日 · ${f.shin}(${f.shinKr})일</b></div>
-      <div class="kv"><span>연주 · 월주</span><b>${STEMS[f.P.year.s].ch}${BRANCHES[f.P.year.b].ch}년 · ${STEMS[f.P.month.s].ch}${BRANCHES[f.P.month.b].ch}월</b></div>
+      <div class="card-title"><span class="nm">오늘 일진</span></div>
+      <div class="kv"><span>오늘 간지</span><b>${f.gzKr}일 · ${f.shinKr}일</b></div>
+      <div class="kv"><span>올해 · 이번 달</span><b>${STEMS[f.P.year.s].kr}${BRANCHES[f.P.year.b].kr}년 · ${STEMS[f.P.month.s].kr}${BRANCHES[f.P.month.b].kr}월</b></div>
       ${chart ? `<div class="kv"><span>일진이 내게</span><b>${f.ten} · ${TEN_GROUP[f.ten]}</b></div>` : ''}
       ${chart ? `<div class="kv"><span>천간 · 지지</span><b>${[f.stem.type ? '천간 ' + f.stem.type : '천간 무난', f.branch.type === 'same' ? '지지 같음' : f.branch.type ? '지지 ' + f.branch.type : '지지 무난'].join(' · ')}</b></div>` : ''}
       <div class="kv"><span>업종 기운</span><b>${f.biz.label} · ${EL_KR[f.bizEl]}</b></div>
@@ -1497,7 +1506,7 @@ function renderAnalysis() {
     </div>` : ''}
 
     <div class="card">
-      <div class="card-title"><span class="nm">대박 시간대</span></div>
+      <div class="card-title"><span class="nm">손님이 몰리는 시간</span></div>
       <div class="slot"><span class="tag hot">대박</span><span class="t">${f.best.time}</span><span class="b">${f.best.label} · ${f.best.he} 기운</span></div>
       <div class="slot"><span class="tag">좋음</span><span class="t">${f.second.time}</span><span class="b">${f.second.label} · ${f.second.he} 기운</span></div>
       <div class="slot"><span class="tag warn">피할 시간</span><span class="t">${f.worst.time}</span><span class="b">${f.worst.label} · ${f.worst.he} 기운</span></div>
@@ -1514,7 +1523,7 @@ function renderAnalysis() {
     <div class="card" style="border-color:#F3D6D0">
       <div class="card-title"><span class="nm">오늘 피할 것</span></div>
       <ul style="margin:0;padding:0;list-style:none">
-        ${f.cautions.map(t => `<li class="li bad"><span class="n">✕</span><span>${esc(t)}</span></li>`).join('')}
+        ${f.cautions.map(t => `<li class="li bad"><span class="n">!</span><span>${esc(t)}</span></li>`).join('')}
       </ul>
     </div>
 
@@ -1551,7 +1560,7 @@ function dayReasons(f) {
   if (f.stem && f.stem.type) out.push(['천간 ' + f.stem.type, f.stem.note]);
   if (f.branch && f.branch.type) out.push(['지지 ' + (f.branch.type === 'same' ? '같음' : f.branch.type), f.branch.note]);
   out.push(['12직성', `${f.shin}(${f.shinKr})일 — ${SHIN_DESC[f.shin] || ''}`]);
-  out.push(['점수', `사업 <b>${f.total}</b> · 재물 <b>${f.jae}</b> · 손님 <b>${f.son}</b>점. 이 세 숫자로 대박일·계약길일·휴식일을 가릅니다.`]);
+  out.push(['점수', `사업 <b>${f.total}</b>점, 재물 <b>${f.jae}</b>점, 손님 <b>${f.son}</b>점. 이 세 숫자로 대박일인지, 계약하기 좋은 날인지, 쉬는 날인지 정해요.`]);
   return out;
 }
 function purposeChips(f, kind) {
@@ -1561,7 +1570,8 @@ function purposeChips(f, kind) {
   if (f.total >= 88 && f.goodShin) on.add('개업');
   if (f.jae >= 85) on.add('재물');
   if (f.son >= 85) on.add('인사');
-  return ['재물', '계약', '개업', '인사'].map(k => `<span class="${on.has(k) ? 'on' : ''}">${k}</span>`).join('');
+  const active = ['재물', '계약', '개업', '인사'].filter(k => on.has(k));
+  return `<p class="purpose-line">어울리는 일 — <b>${active.join(', ')}</b></p>`;
 }
 function kindOf(f) {
   if (f.chung) return f.total >= 86 ? 'contract' : 'rest';
@@ -1588,9 +1598,9 @@ function renderCalendar() {
   const nCon = data.filter(x => x.kind === 'contract').length;
   const nRest = data.filter(x => x.kind === 'rest').length;
   $('#calSummary').innerHTML = `
-    <span><i class="dotm g"></i>대박일 ${nDae}일</span>
-    <span><i class="dotm c"></i>계약길일 ${nCon}일</span>
-    <span><i class="dotm r"></i>휴식일 ${nRest}일</span>`;
+    <span><i class="dotm g"></i>대박일<b>${nDae}일</b></span>
+    <span><i class="dotm c"></i>계약길일<b>${nCon}일</b></span>
+    <span><i class="dotm r"></i>휴식일<b>${nRest}일</b></span>`;
 
   const first = new Date(y, m - 1, 1).getDay();
   let html = DOW.map((w, i) => `<div class="dow${i === 0 ? ' sun' : ''}">${w}</div>`).join('');
@@ -1625,25 +1635,22 @@ function renderCalendar() {
     <div class="card day-detail">
       <div class="dd-top">
         <span class="dd-date">${sm}월 ${sd}일 (${DOW[new Date(sy, sm - 1, sd).getDay()]})</span>
-        <span class="dd-gz">${sf.gz}日 · ${sf.shin}(${sf.shinKr})일</span>
+        <span class="dd-gz">${sf.gzKr}일 · ${sf.shinKr}일</span>
       </div>
-      <div style="display:flex;align-items:baseline;gap:8px;margin-top:10px">
-        <span style="font-family:var(--serif);font-size:30px;color:#C22722;font-weight:700">${sf.total}</span>
-        <span style="font-size:11px;color:#8C8578">점 · ${sf.bandLabel}</span>
-      </div>
-      <p style="margin-top:8px">${kt}</p>
-      <p style="margin-top:6px;color:#A87F2C">${esc(sf.headline)}</p>
+      <div class="r-big" style="margin-top:10px"><b>${sf.total}</b><small>점 · ${sf.bandLabel}</small></div>
+      <p style="margin-top:10px">${kt}</p>
+      <p style="margin-top:8px" class="gold">${esc(sf.headline)}</p>
       <div class="purpose" aria-label="추천 목적">${purposeChips(sf, k)}</div>
       <div class="why-card">
-        <h5>왜 이 날인가 <span style="font-family:var(--sans);font-size:10px;color:#9A9386;font-weight:400">사장님 일간 × 오늘 일진</span></h5>
+        <h5>왜 이 날인가 <span style="font-size:14px;color:#6E6357;font-weight:500">사장님 일간 × 그날 일진</span></h5>
         <div class="reason-list">
           ${dayReasons(sf).map(([rk, rx]) => `<div class="reason"><span class="rk">${esc(rk)}</span><span class="rx">${rx}</span></div>`).join('')}
         </div>
       </div>
-      <div class="slot" style="margin-top:10px;border-top:1px dashed #F1EADD;padding-top:10px;border-bottom:0">
+      <div class="slot" style="margin-top:12px;padding-top:12px;border-bottom:0">
         <span class="tag">대박 시간</span><span class="t">${sf.best.time}</span><span class="b">${sf.best.label}</span>
       </div>
-      ${dayRecord ? `<p class="hint" style="margin-top:8px">이날의 가게 체크: ${dayRecord.done ? '✔ 완료' : '미완료'} — ${esc(dayRecord.text || '')}</p>` : ''}
+      ${dayRecord ? `<p class="hint" style="margin-top:10px">이날의 가게 체크: ${dayRecord.done ? '✔ 완료' : '미완료'} — ${esc(dayRecord.text || '')}</p>` : ''}
     </div>`;
 
   const daeList = data.filter(x => x.kind === 'daebak').slice(0, 4);
@@ -1653,7 +1660,7 @@ function renderCalendar() {
       <div class="card-title"><span class="nm">${m}월 추천</span></div>
       <p><span style="color:#A87F2C;font-weight:600">대박일</span> ${daeList.length ? daeList.map(x => `${x.d}일(${DOW[new Date(y, m - 1, x.d).getDay()]})`).join(' · ') : '이번 달은 없습니다'}</p>
       <p><span style="color:#A87F2C;font-weight:600">계약길일</span> ${conList.length ? conList.map(x => `${x.d}일`).join(', ') : '이번 달은 없습니다'}</p>
-      <p style="color:#9A9386;font-size:11px">사장님 사주와 그날의 일진(간지)을 함께 본 결과입니다. 계약처럼 되돌리기 어려운 일은 하루 더 두고 결정하세요.</p>
+      <p style="color:#6E6357;font-size:14.5px">사장님 사주와 그날 일진을 함께 본 결과예요. 계약처럼 되돌리기 어려운 일은 하루 더 두고 결정하세요.</p>
       <button class="btn-ghost" id="btnCalWhy" style="margin-top:10px">길일 기준 보기</button>
     </div>`;
   const why = $('#btnCalWhy');
@@ -1661,21 +1668,20 @@ function renderCalendar() {
 }
 
 function openCalendarWhy() {
-  openSheet('길일은 어떻게 가리나요', `
-    <div class="card" style="margin-top:2px">
-      <div class="card-title"><span class="nm">세 가지 기준</span></div>
-      <p><b>1. 점수</b> — 사장님 사주(일간·십성)와 그날 일진의 오행 관계, 열두 직성, 천간·지지의 합과 충을 합산해 45~99점을 냅니다.</p>
-      <p><b>2. 대박일</b> — 88점 이상이면서 成·開·定 같은 좋은 직성이 걸린 날. 개업·오픈·판촉을 걸기 좋은 날입니다.</p>
-      <p><b>3. 계약길일</b> — 82점 이상이면서 마무리·약속에 좋은 직성이 있는 날. 단, 사장님 일지와 오늘 일지가 <b>충</b>하면 계약일에서 빼고 휴식일로 돌립니다.</p>
-      <p><b>휴식일</b> — 66점 이하이거나 破(파)일. 새 일을 벌이지 않고 정비하는 날입니다.</p>
+  openSheet('길일은 이렇게 골라요', `
+    <div class="card" style="border-top:0;padding-top:0">
+      <p><b>점수</b> — 사장님 사주와 그날 일진이 잘 맞는지, 열두 직성을 함께 봐서 45~99점을 매겨요.</p>
+      <p><b>대박일</b> — 88점이 넘고 成·開·定 같은 좋은 날이 겹치면 골라요. 개업이나 판촉을 걸기 좋은 날이에요.</p>
+      <p><b>계약길일</b> — 82점이 넘으면서 마무리에 좋은 날이에요. 다만 사장님과 그날이 부딪치면(충) 계약일에서 빼고 쉬는 날로 돌려요.</p>
+      <p><b>휴식일</b> — 66점 이하이거나 破(파)일이에요. 새 일을 벌이기보다 정비하는 날입니다.</p>
     </div>
     <div class="card">
-      <div class="card-title"><span class="nm">오행 상생·합 읽는 법</span></div>
-      <p><b>상생</b> — 나무→불→흙→쇠→물→나무. 오늘 기운이 사장님 기운을 살리면 준비한 일을 꺼내기 좋습니다.</p>
-      <p><b>합</b> — 천간이 다섯 칸 차이거나 지지가 육합이면 일이 부드럽게 풀립니다.</p>
-      <p><b>충</b> — 반대 방향으로 부딪치는 날. 일정 변동·말실수·서두른 서명을 조심합니다.</p>
+      <div class="card-title"><span class="nm">쉬운 말로</span></div>
+      <p><b>상생</b> — 나무→불→흙→쇠→물→나무 순서로 서로 도와주는 사이예요. 오늘 기운이 사장님을 살리면 준비한 일을 꺼내기 좋아요.</p>
+      <p><b>합</b> — 서로 잘 맞는 짝이에요. 일이 부드럽게 풀립니다.</p>
+      <p><b>충</b> — 부딪치는 날이에요. 일정이 바뀌거나 말실수가 나올 수 있으니 서두른 서명은 피하세요.</p>
     </div>
-    <p class="hint" style="text-align:center">만세력 계산(60갑자·십성)으로 보는 참고값입니다. 월주는 절기 근사일 기준입니다.</p>`);
+    <p class="foot-note">재미로 보는 참고값이에요.<br>월주는 절기 하루 전후로 하루쯤 달라질 수 있습니다.</p>`);
 }
 
 /* ---------- MY ---------- */
@@ -1704,21 +1710,20 @@ function renderMy() {
 
   $('#myBody').innerHTML = `
     <div class="card" style="margin-top:6px">
-      <div class="card-title"><span class="nm">사주 팔자</span>${chart ? `<span class="pct" style="font-size:11px;color:#9A9386;font-weight:400">일간 ${STEMS[chart.day.s].ch}(${STEMS[chart.day.s].el})</span>` : ''}</div>
+      <div class="card-title"><span class="nm">사주 팔자</span>${chart ? `<span class="pct" style="font-size:15px;color:#6E6357;font-weight:600">일간 ${STEMS[chart.day.s].ch}(${STEMS[chart.day.s].el})</span>` : ''}</div>
       ${saju}
     </div>
 
     <div class="card">
       <div class="card-title"><span class="nm">오늘의 일진</span></div>
       <div class="kv"><span>날짜</span><b>${dateLabel(kstToday())}</b></div>
-      <div class="kv"><span>일진</span><b>${f ? `${f.gz}日 · ${f.shin}(${f.shinKr})일` : '-'}</b></div>
+      <div class="kv"><span>일진</span><b>${f ? `${f.gzKr}일 · ${f.shinKr}일` : '-'}</b></div>
       ${chart && f ? `<div class="kv"><span>일진이 내게</span><b>${f.ten}</b></div>` : ''}
       <div class="kv"><span>오늘의 총운</span><b>${f ? `${f.total}점 · ${f.bandLabel}` : '-'}</b></div>
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="nm">내 정보</span><span class="badge">${p.region.dong ? esc(regionLabel()) : '동네 미설정'}</span></div>
-      <div class="kv"><span>생년월일</span><b>${p.birth ? esc(p.birthRaw || p.birth) + (p.birthCal === 'lunar' ? ' (음력' + (p.birthLeap ? '·윤달' : '') + ')' : ' (양력)') : '미입력'}</b></div>
+      <div class="card-title"><span class="nm">저장된 정보</span><span class="badge">${p.region.dong ? esc(regionLabel()) : '동네 미설정'}</span></div>      <div class="kv"><span>생년월일</span><b>${p.birth ? esc(p.birthRaw || p.birth) + (p.birthCal === 'lunar' ? ' (음력' + (p.birthLeap ? '·윤달' : '') + ')' : ' (양력)') : '미입력'}</b></div>
       ${p.birthCal === 'lunar' && p.birth && p.birth !== p.birthRaw ? `<div class="kv"><span>양력 변환</span><b>${esc(p.birth)}</b></div>` : ''}
       <div class="kv"><span>태어난 시간</span><b>${p.time === 'unknown' || p.time === '' ? '모름' : (BRANCHES[Number(p.time)] ? BRANCHES[Number(p.time)].ch + '시 (' + BRANCHES[Number(p.time)].kr + '시)' : '-')}</b></div>
       <div class="kv"><span>성별</span><b>${p.gender === 'm' ? '남' : p.gender === 'f' ? '여' : '선택 안 함'}</b></div>
@@ -1728,8 +1733,8 @@ function renderMy() {
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="nm">데이터 연결 상태</span><span class="badge">${API && API.configured ? '프록시 연결' : '예시 데이터'}</span></div>
-      <div class="kv"><span>공공데이터 프록시</span><b>${API && API.configured ? '연결됨' : '미연결 (예시로 표시)'}</b></div>
+      <div class="card-title"><span class="nm">데이터 연결 상태</span><span class="badge">${API && API.configured ? '연결됨' : '예시 데이터'}</span></div>
+      <div class="kv"><span>공공데이터 연결</span><b>${API && API.configured ? '연결됨' : '아직 연결 전 (예시로 보여 드려요)'}</b></div>
       <div class="kv"><span>상가·상권</span><b>${esc(API ? API.sources.stores : '-')}</b></div>
       <div class="kv"><span>상업업무용 실거래</span><b>${esc(API ? API.sources.trades : '-')}</b></div>
       <div class="kv"><span>산단 동향</span><b>${esc(API ? API.sources.industry : '-')}</b></div>
@@ -1828,7 +1833,7 @@ function updateRegionStatus(msg) {
   const r = state.profile.region;
   el.textContent = r && r.dong && r.resolved
     ? `${regionLabel()} 기준으로 저장됨`
-    : '동네를 확인하면 같은 업종 경쟁점·실거래·산단 레이더가 열립니다.';
+    : '동네를 확인하면 같은 업종 가게 수와 상가 거래가 열려요.';
 }
 function readSetup() {
   const sidoSel = $('#st-sido');
@@ -1859,7 +1864,7 @@ function toSolarFromInput(raw, cal, leap) {
 async function checkRegion(manual) {
   const s = readSetup();
   if (!s.sigungu) { if (manual) toast('시/군/구를 먼저 넣어 주세요'); return; }
-  if (!API) { updateRegionStatus('동네 확인은 프록시 연결 후에 됩니다.'); return; }
+  if (!API) { updateRegionStatus('지금은 예시 숫자로 보여 드려요. 저장하면 입력한 동네 그대로 열립니다.'); return; }
   updateRegionStatus('동네 확인 중… (법정동은 최대 10초)');
   const run = (async () => {
   const res = await API.region({ sido: s.sidoNm, sigungu: s.sigungu, dong: s.dong });
@@ -1941,9 +1946,9 @@ async function saveProfile() {
   const back = state.setup.returnTo;
   state.setup.returnTo = null;
   showScreen(back === 'my' ? 'my' : 'home');
-  toast(back === 'my' ? '저장했습니다' : '저장했습니다. 오늘 장사운을 열었습니다');
+  toast(back === 'my' ? '저장했어요' : '저장했어요. 오늘 장사운 열었어요');
   if (!region.resolved) {
-    setTimeout(() => toast('동네를 확인하지 못했습니다. MY에서 다시 확인할 수 있습니다.'), 2600);
+    setTimeout(() => toast('동네를 확인하지 못했어요. 내 정보에서 다시 해 볼 수 있어요.'), 2600);
   }
 }
 /* 기존 호출 호환 */
@@ -2050,7 +2055,7 @@ function renderPlanner() {
     <div class="pl-progress">
       <div class="top"><b>개업 준비 ${pr.steps}/${PLANNER_STEPS.length}단계</b><span>${pr.done}/${pr.total}개 완료</span></div>
       <div class="pl-bar"><i id="plBar" style="width:${pct}%"></i></div>
-      <p class="hint" style="margin-top:8px">무료 체크리스트입니다. 각 단계마다 필요한 비품·서비스는 제휴·광고로 연결됩니다.</p>
+      <p class="hint" style="margin-top:8px">무료로 하나씩 짚어 볼 수 있어요. 필요한 비품은 제휴 링크로 연결됩니다.</p>
     </div>
     ${PLANNER_STEPS.map(st => {
       const v = plannerState(st.id);
@@ -2075,7 +2080,7 @@ function renderPlanner() {
       <p>개업·오픈 날짜는 길일 달력에서 사장님 사주와 그날 일진으로 고르세요. 왜 그 날이 좋은지 근거까지 보여 드립니다.</p>
       <button class="btn-ghost" data-go="calendar" style="margin-top:10px">길일 달력에서 날짜 고르기</button>
     </div>
-    <p class="hint" style="text-align:center;margin-top:14px">제휴·광고 표시된 항목은 해당 업체와의 제휴로 수익이 발생할 수 있습니다.</p>`;
+    <p class="hint" style="text-align:center;margin-top:14px">제휴, 광고 표시가 붙은 항목은 해당 업체와의 제휴로 수익이 생길 수 있어요.</p>`;
 
   $$('#plannerBody input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => {
     const id = cb.dataset.step, i = Number(cb.dataset.i);
@@ -2100,7 +2105,7 @@ function renderPlanner() {
     const top = host.querySelector('.pl-progress .top');
     if (top) top.innerHTML = `<b>개업 준비 ${pr2.steps}/${PLANNER_STEPS.length}단계</b><span>${pr2.done}/${pr2.total}개 완료</span>`;
     track('planner_step');
-    if (stepDone) toast(st.title + ' 단계를 마쳤습니다');
+    if (stepDone) toast(st.title + ' 단계를 마쳤어요');
   }));
   $$('#plannerBody [data-affil]').forEach(a => a.addEventListener('click', () => track('affiliate_click')));
   $$('#plannerBody [data-go]').forEach(el => el.addEventListener('click', () => showScreen(el.dataset.go)));
@@ -2147,7 +2152,7 @@ async function copyText(text, okMsg) {
       ok = document.execCommand('copy'); ta.remove();
     } catch (e) { ok = false; }
   }
-  if (ok) { toast(okMsg || '복사했습니다'); return true; }
+  if (ok) { toast(okMsg || '복사했어요'); return true; }
   toast('복사가 막혔습니다. 카톡에 직접 붙여 넣어 주세요');
   return false;
 }
@@ -2269,7 +2274,7 @@ async function exportPng() {
     a.download = `장사운_${ymd(state.fortune.date)}.png`;
     a.href = c.toDataURL('image/png');
     document.body.appendChild(a); a.click(); a.remove();
-    toast('부적 이미지를 저장했습니다');
+    toast('부적 이미지를 저장했어요');
   } catch (err) {
     toast('이미지 저장이 막혔습니다. 화면을 캡처해 주세요');
   }
@@ -2398,11 +2403,11 @@ function renderShared(s) {
 
   $('#sharedFrom').textContent = `${biz.label} 사장님이 보낸 부적`;
   $('#sharedTitle').textContent = isToday
-    ? '오늘의 사업운 부적이 도착했습니다'
-    : `${dstr(s.date)}에 뽑은 부적이 도착했습니다`;
+    ? '오늘의 사업운 부적이 도착했어요'
+    : `${dstr(s.date)}에 뽑은 부적이 도착했어요`;
   $('#sharedDesc').textContent = isToday
-    ? '아래는 보내주신 오늘의 부적입니다. 나도 업종만 고르면 바로 내 부적을 받을 수 있습니다.'
-    : '보낸 날의 부적입니다. 아래 버튼을 누르면 오늘 내 부적을 바로 뽑을 수 있습니다.';
+    ? '보내주신 오늘 부적이에요. 업종만 고르면 나도 바로 내 부적을 받을 수 있어요.'
+    : '그날 뽑은 부적이에요. 아래 버튼을 누르면 오늘 내 부적을 바로 뽑아요.';
   $('#sharedAmuletSvg') && $('#sharedAmuletSvg').remove();
   const stage = $('#sharedAmuletStage');
   if (stage) { stage.innerHTML = ''; stage.appendChild(buildAmuletClone('X', 'sharedAmuletSvg')); }
@@ -2501,10 +2506,10 @@ function openMenu() {
       <button class="btn-ghost" data-sheet-go="calendar" style="margin-top:8px">길일 달력</button>
       <button class="btn-ghost" data-sheet-go="radar" style="margin-top:8px">동네 레이더</button>
       <button class="btn-ghost" data-sheet-go="planner" style="margin-top:8px">개업 체크리스트</button>
-      <button class="btn-ghost" data-sheet-go="my" style="margin-top:8px">MY · 내 사주</button>
+      <button class="btn-ghost" data-sheet-go="my" style="margin-top:8px">내 정보, 내 사주</button>
       <button class="btn-ghost" id="mSave" style="margin-top:8px">오늘 부적 저장 · 공유</button>
     </div>
-    <p class="hint" style="text-align:center">오늘의 운은 오늘 일진(60갑자)과 사장님 사주로 계산됩니다.<br>날이 바뀌면 새로 뽑힙니다.</p>
+    <p class="hint" style="text-align:center">오늘 운은 오늘 일진과 사장님 사주로 봐요.<br>날이 바뀌면 새로 뽑힙니다.</p>
   `);
   $$('#sheetBody [data-sheet-go]').forEach(el => el.addEventListener('click', () => {
     const go = el.dataset.sheetGo;
@@ -2517,17 +2522,17 @@ function openBell() {
   const f = state.fortune;
   openSheet('오늘의 알림', `
     <div class="card" style="margin-top:2px">
-      <div class="card-title"><span class="nm">대박 시간</span><span class="pct" style="font-size:11px">${f.best.label}</span></div>
+      <div class="card-title"><span class="nm">대박 시간</span><span class="pct">${f.best.label}</span></div>
       <p>${f.best.time} — ${esc(f.hourNote)}</p>
     </div>
     <div class="card">
       <div class="card-title"><span class="nm">${f.goodShin ? '계약해도 좋은 날' : '계약은 미루세요'}</span></div>
-      <p>${f.goodShin ? `오늘은 ${f.shin}(${f.shinKr})일입니다. 서명과 마무리에 좋습니다.` : `오늘은 ${f.shin}(${f.shinKr})일입니다. 계약서는 하루 더 두고 보세요.`}</p>
+      <p>${f.goodShin ? `오늘은 ${f.shinKr}일이에요. 서명하고 마무리하기 좋아요.` : `오늘은 ${f.shinKr}일이에요. 계약서는 하루 더 두고 보세요.`}</p>
     </div>
     <div class="card" style="border-color:#F3D6D0">
       <div class="card-title"><span class="nm">오늘 조심할 것</span></div>
       <ul style="margin:0;padding:0;list-style:none">
-        ${f.cautions.slice(0, 2).map(t => `<li class="li bad"><span class="n">✕</span><span>${esc(t)}</span></li>`).join('')}
+        ${f.cautions.slice(0, 2).map(t => `<li class="li bad"><span class="n">!</span><span>${esc(t)}</span></li>`).join('')}
       </ul>
     </div>
   `);
