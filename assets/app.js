@@ -1304,7 +1304,7 @@ function renderRadar() {
       <div class="r-card">
         <div class="r-head"><span class="nm">이번 달 상가 거래</span></div>
         <p class="r-sub">${tr.count != null
-          ? `이번 달 우리 동네 상가가 <b>${fmtNum(tr.count)}건</b> 거래됐어요.${tr.prevCount != null ? ' 지난달은 ' + fmtNum(tr.prevCount) + '건이었습니다.' : ''}`
+          ? `이번 달 우리 동네 상가가 <b>${fmtNum(tr.count)}건</b> 거래됐어요.${tr.prevCount != null ? ' 지난달은 ' + fmtNum(tr.prevCount) + '건이었어요.' : ''}`
           : '이번 달 거래 내역을 아직 받지 못했어요.'}</p>
         ${uniqTrades(tr.recent).slice(0, 3).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('')}
         <div class="r-src">상업·업무용 부동산 매매 신고 기준이라 나중에 달라질 수 있어요.<br>출처: ${esc(API ? API.sources.trades : '국토교통부 상업업무용 실거래가')}</div>
@@ -1412,7 +1412,7 @@ function paintDeepDetail() {
     return `<div class="r-card" style="border-color:#EFDFC0">
       <div class="r-head"><span class="nm">${esc(it.title)}</span>${statusChip(st.status)}</div>
       <div class="r-detail" style="border-top:0;margin-top:8px;padding-top:0">${body}</div>
-      <p class="r-src">오늘 하루 열려 있습니다.</p>
+      <p class="r-src">오늘 하루만 열려 있어요.</p>
     </div>`;
   }).join('');
 }
@@ -1439,7 +1439,7 @@ function renderAnalysis() {
     </div>
     <p class="hint" style="margin-top:12px">일간 <b style="color:#8A6A1F">${STEMS[chart.day.s].ch}(${STEMS[chart.day.s].kr}·${STEMS[chart.day.s].el})</b>이 사장님의 중심 기운이에요. 아래 글자는 그 기운에서 본 십성입니다.</p>`
     : `<div class="card" style="border-color:#EFDFC0;background:#FFFDF7;margin-top:0">
-        <p>생년월일을 넣으면 사장님 사주(사주팔자)와 십성까지 함께 봅니다. 지금은 오늘 일진과 업종 기운만 반영했습니다.</p>
+        <p>생일을 넣으면 사장님 사주와 십성까지 같이 봐 드려요. 지금은 오늘 일진과 업종 기운만 반영했어요.</p>
         <button class="btn-ghost" data-go="my" style="margin-top:10px">생년월일 넣기</button>
       </div>`;
 
@@ -1502,7 +1502,7 @@ function renderAnalysis() {
     ${tenRows ? `<div class="card">
       <div class="card-title"><span class="nm">십성으로 본 오늘</span><span class="badge">일간 기준</span></div>
       ${tenRows}
-      <p class="hint">${f.tenKr ? esc(f.tenKr) : ''} — 오늘은 이 기운이 사장님 사업에 먼저 닿습니다.</p>
+      <p class="hint">${f.tenKr ? esc(f.tenKr) : ''} — 오늘은 이 기운이 사장님 사업에 먼저 닿아요.</p>
     </div>` : ''}
 
     <div class="card">
@@ -1817,13 +1817,13 @@ function syncLunarUI() {
   const b = $('#st-birth');
   const y = b && b.value ? Number(b.value.slice(0, 4)) : 0;
   if (!lunar) {
-    hint.textContent = '양력 생일을 넣어 주세요. 사주는 양력 기준으로 계산합니다.';
+    hint.textContent = '양력 생일을 넣어 주세요. 예: 1982-01-02';
     return;
   }
   const leap = y ? lunarLeapMonth(y) : 0;
   hint.textContent = leap
-    ? `${y}년 음력에는 윤${leap}월이 있습니다. 윤달 생일이면 아래를 체크해 주세요.`
-    : '음력 생일을 넣으면 양력으로 바꿔 계산합니다.';
+    ? `${y}년 음력에는 윤${leap}월이 있어요. 윤달 생일이면 아래를 체크해 주세요.`
+    : '음력 생일을 넣으면 양력으로 바꿔서 계산해요.';
   if (row && !leap) { const cb = $('#st-leap'); if (cb) cb.checked = false; }
 }
 function updateRegionStatus(msg) {
