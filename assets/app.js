@@ -1202,8 +1202,8 @@ function statusChip(status) {
   return `<span class="r-status ${live ? 'live' : 'sample'}">${live ? '공공데이터' : '예시 데이터'}</span>`;
 }
 function competitorLine(c) {
-  if (!c) return '같은 업종 경쟁점 정보를 불러오지 못했습니다.';
-  if (!c.dong && !c.signgu) return '이 업종은 상가업소 데이터에 잡히지 않습니다.';
+  if (!c) return '같은 업종 경쟁점 정보를 불러오지 못했어요.';
+  if (!c.dong && !c.signgu) return '이 업종은 상가업소 데이터에 잡히지 않아요.';
   return `${c.dong ? c.dong.name + ' ' + fmtNum(c.dong.count) + '곳' : ''}${c.dong && c.signgu ? ' · ' : ''}${c.signgu ? c.signgu.name + ' 전체 ' + fmtNum(c.signgu.count) + '곳' : ''}`;
 }
 function uniqTrades(list) {
@@ -1226,7 +1226,7 @@ function radarMiniHTML(d, status) {
       <div class="rh-row"><span class="rh-k">${tr.month ? ymLabel(tr.month) : '최근'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
       <div class="rh-row" style="border-bottom:0"><span class="rh-k">근처 산단 가동률</span><span class="rh-n">${primary && primary.opRate != null ? primary.opRate : '-'}</span><span class="rh-u">%</span></div>
     </div>
-    ${status === 'live' ? '' : '<p class="r-src">지금은 예시 숫자로 보여 드려요. 동네 실데이터를 연결하면 바뀝니다.</p>'}
+    ${status === 'live' ? '' : '<p class="r-src">지금은 예시 숫자로 보여 드려요. 동네 실데이터를 연결하면 바뀌어요.</p>'}
     <button class="btn-ghost" id="radarMiniGo" type="button" style="margin-top:16px">동네 레이더 더 보기</button>`;
 }
 function renderRadarMini() {
@@ -1324,7 +1324,7 @@ function renderRadar() {
     const bizLabel = BIZ[state.profile.biz || 'food'].label;
     const statusLine = r.status === 'live'
       ? `공공데이터 기준 · 상가 ${esc(c.asOf ? ymLabel(c.asOf) : '-')} · 거래 ${esc(tr.month ? ymLabel(tr.month) : '-')} · 산단 ${esc(ind.month ? ymLabel(ind.month) : '-')}`
-      : '지금은 예시 숫자로 보여 드려요. 공공데이터가 연결되면 사장님 동네 숫자로 바뀝니다.';
+      : '지금은 예시 숫자로 보여 드려요. 공공데이터가 연결되면 사장님 동네 숫자로 바뀌어요.';
 
     const summary = `
       <div class="radar-hero">
@@ -1448,13 +1448,13 @@ function paintDeepDetail() {
       const max = Math.max(1, ...mix.map(r => r.count));
       body = mix.length ? `<p class="r-sub" style="margin-top:0">이 동네 업종 구성 ${d.mixSampled ? '(표본)' : ''}</p>` +
         mix.map(r => `<div class="r-bar"><span class="t">${esc(r.name)}</span><span class="b"><i style="width:${Math.round(r.count / max * 100)}%"></i></span><span class="n">${fmtNum(r.count)}</span></div>`).join('')
-        : '<p class="r-sub">세부 업종 분포를 불러오지 못했습니다.</p>';
+        : '<p class="r-sub">세부 업종 분포를 불러오지 못했어요.</p>';
       if (d.byFloor && d.byFloor.length) body += `<div class="r-detail">${d.byFloor.map(f => `<div class="r-line"><span>같은 업종 · ${esc(f.name)}</span><b>${fmtNum(f.count)}곳</b></div>`).join('')}</div>`;
     } else if (id === 'trend') {
-      body = uniqTrades(d.recent).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')} · ${esc(x.ym ? ymLabel(x.ym) : '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('') || '<p class="r-sub">최근 거래 내역을 불러오지 못했습니다.</p>';
+      body = uniqTrades(d.recent).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')} · ${esc(x.ym ? ymLabel(x.ym) : '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('') || '<p class="r-sub">최근 거래 내역을 불러오지 못했어요.</p>';
     } else {
       const rows = (d.complexes || []).slice(0, 8);
-      body = rows.map(c => `<div class="r-line"><span>${esc(c.name)}</span><b>${c.opRate != null ? c.opRate + '%' : '-'}${c.emp != null ? ' · ' + fmtNum(c.emp) + '명' : ''}</b></div>`).join('') || '<p class="r-sub">산단 통계를 불러오지 못했습니다.</p>';
+      body = rows.map(c => `<div class="r-line"><span>${esc(c.name)}</span><b>${c.opRate != null ? c.opRate + '%' : '-'}${c.emp != null ? ' · ' + fmtNum(c.emp) + '명' : ''}</b></div>`).join('') || '<p class="r-sub">산단 통계를 불러오지 못했어요.</p>';
     }
     return `<div class="r-card" style="border-color:#EFDFC0">
       <div class="r-head"><span class="nm">${esc(it.title)}</span>${statusChip(st.status)}</div>
@@ -1582,7 +1582,7 @@ function renderAnalysis() {
     </div>
 
     <button class="btn-ghost" id="anSaveBtn">오늘 부적 저장 · 공유하기</button>
-    <p class="hint" style="text-align:center;margin-top:12px">일진·사주는 만세력 계산(60갑자·십성)으로 봅니다. 월주는 절기 근사일 기준이라 절기 하루 전후는 하루 차이가 날 수 있습니다.</p>
+    <p class="hint" style="text-align:center;margin-top:12px">일진·사주는 만세력 계산(60갑자·십성)으로 봐요. 월주는 절기 근사일 기준이라 절기 하루 전후는 하루 차이가 날 수 있습니다.</p>
   `;
   const b = $('#anSaveBtn');
   if (b) b.addEventListener('click', openShareSheet);
@@ -1602,7 +1602,7 @@ function dayReasons(f) {
     else if (GEUK[tEl] === dEl) out.push(['기운 눌림', `오늘의 ${EL_KR[tEl]} 기운이 사장님의 ${EL_KR[dEl]} 기운을 누릅니다. 확인·점검이 먼저입니다.`]);
     else out.push(['기운 씀', `사장님의 ${EL_KR[dEl]} 기운이 오늘 ${EL_KR[tEl]} 기운을 이깁니다. 미뤄 둔 결단을 처리하기 좋습니다.`]);
   } else {
-    out.push(['사주 미입력', '생년월일을 넣으면 사장님 일간과 오늘 일진의 상생·합까지 함께 봅니다.']);
+    out.push(['사주 미입력', '생년월일을 넣으면 사장님 일간과 오늘 일진의 상생·합까지 함께 봐요.']);
   }
   if (f.stem && f.stem.type) out.push(['천간 ' + f.stem.type, f.stem.note]);
   if (f.branch && f.branch.type) out.push(['지지 ' + (f.branch.type === 'same' ? '같음' : f.branch.type), f.branch.note]);
@@ -1743,7 +1743,7 @@ function renderMy() {
       ${pillarBoxHTML('日', chart.day, 'me', chart)}
       ${pillarBoxHTML('月', chart.month, '', chart)}
       ${pillarBoxHTML('年', chart.year, '', chart)}
-    </div>` : '<p class="hint" style="margin-top:0">생년월일을 넣으면 사주 네 기둥을 보여 드립니다.</p>';
+    </div>` : '<p class="hint" style="margin-top:0">생년월일을 넣으면 사주 네 기둥을 보여 드려요.</p>';
 
   const last7 = (() => {
     const t = kstToday(); const rows = [];
@@ -1815,7 +1815,7 @@ function renderMy() {
     saveState();
     fillSetup();
     showScreen('intro');
-    toast('저장한 정보를 지웠습니다');
+    toast('저장한 정보를 지웠어요');
   });
 }
 
@@ -1931,7 +1931,7 @@ async function checkRegion(manual) {
     state.setup.region = {
       sido: s.sidoNm, sidoCd: s.sidoCd, sigungu: s.sigungu, dong: s.dong,
       signguCd: '', adongCd: '', signguNm: '', adongNm: '', resolved: false,
-      note: (d.note || '동네를 확인하지 못했습니다. 시/군/구까지만 저장하고 예시로 보여 드립니다.')
+      note: (d.note || '동네를 확인하지 못했어요. 시/군/구까지만 저장하고 예시로 보여 드려요.')
     };
     updateRegionStatus(state.setup.region.note);
   }
@@ -1951,7 +1951,7 @@ async function saveProfile() {
   const btn = $('#btnSetupSave');
   if (btn) btn.disabled = true;
   try {
-    if (state.setup.pending) { toast('동네를 확인하고 있습니다…'); await state.setup.pending; }
+    if (state.setup.pending) { toast('동네를 확인하고 있어요…'); await state.setup.pending; }
     const upToDate = state.setup.region && state.setup.region.sigungu === s.sigungu
       && state.setup.region.dong === s.dong && state.setup.region.sido === s.sidoNm;
     if (!upToDate && API && API.configured) await checkRegion(false);
@@ -2110,7 +2110,7 @@ function renderPlanner() {
     <div class="pl-progress">
       <div class="top"><b>개업 준비 ${pr.steps}/${PLANNER_STEPS.length}단계</b><span>${pr.done}/${pr.total}개 완료</span></div>
       <div class="pl-bar"><i id="plBar" style="width:${pct}%"></i></div>
-      <p class="hint" style="margin-top:8px">무료로 하나씩 짚어 볼 수 있어요. 필요한 비품은 제휴 링크로 연결됩니다.</p>
+      <p class="hint" style="margin-top:8px">무료로 하나씩 짚어 볼 수 있어요. 필요한 비품은 제휴 링크로 연결돼요.</p>
     </div>
     ${PLANNER_STEPS.map(st => {
       const v = plannerState(st.id);
@@ -2141,7 +2141,7 @@ function renderPlanner() {
     }).join('')}
     <div class="card">
       <div class="card-title"><span class="nm">개업 날짜 정하기</span></div>
-      <p>개업·오픈 날짜는 길일 달력에서 사장님 사주와 그날 일진으로 고르세요. 왜 그 날이 좋은지 근거까지 보여 드립니다.</p>
+      <p>개업·오픈 날짜는 길일 달력에서 사장님 사주와 그날 일진으로 고르세요. 왜 그 날이 좋은지 근거까지 보여 드려요.</p>
       <button class="btn-ghost" data-go="calendar" style="margin-top:10px">길일 달력에서 날짜 고르기</button>
     </div>
     <p class="hint" style="text-align:center;margin-top:14px">제휴, 광고 표시가 붙은 항목은 해당 업체와의 제휴로 수익이 생길 수 있어요.</p>`;
@@ -2233,7 +2233,7 @@ async function copyText(text, okMsg) {
     } catch (e) { ok = false; }
   }
   if (ok) { toast(okMsg || '복사했어요'); return true; }
-  toast('복사가 막혔습니다. 카톡에 직접 붙여 넣어 주세요');
+  toast('복사가 막혔어요. 카톡에 직접 붙여 넣어 주세요');
   return false;
 }
 
@@ -2356,7 +2356,7 @@ async function exportPng() {
     document.body.appendChild(a); a.click(); a.remove();
     toast('부적 이미지를 저장했어요');
   } catch (err) {
-    toast('이미지 저장이 막혔습니다. 화면을 캡처해 주세요');
+    toast('이미지 저장이 막혔어요. 화면을 캡처해 주세요');
   }
 }
 
@@ -2374,7 +2374,7 @@ async function shareCard() {
       if (e && e.name === 'AbortError') return;   /* 사용자가 공유를 취소함 */
     }
   }
-  await copyText(text, '공유 문구와 링크를 복사했습니다. 카톡에 붙여 넣으세요');
+  await copyText(text, '공유 문구와 링크를 복사했어요. 카톡에 붙여 넣으세요');
 }
 
 function openShareSheet() {
@@ -2409,7 +2409,7 @@ function openShareSheet() {
   setAmuletSeal(f.seal, 'S');
   $('#sheetShare').addEventListener('click', shareCard);
   $('#sheetPng').addEventListener('click', exportPng);
-  $('#sheetCopy').addEventListener('click', () => copyText(kakaoText(f), '카톡에 붙여 넣을 문구를 복사했습니다'));
+  $('#sheetCopy').addEventListener('click', () => copyText(kakaoText(f), '카톡에 붙여 넣을 문구를 복사했어요'));
 }
 
 /* 부적 SVG 복제 — defs id 충돌을 피하려고 접미사를 붙인다 */
@@ -2499,7 +2499,7 @@ function renderShared(s) {
   $('#btnSharedStart').textContent = state.profile.biz ? '내 부적 보러 가기' : '나도 내 부적 받기';
   $('#btnSharedCopy').addEventListener('click', () => copyText(shareUrl({
     date: s.date, bizKey: s.biz, total: s.total, jae: s.jae, son: s.son, seong: s.seong, biz
-  }), '부적 링크를 복사했습니다'));
+  }), '부적 링크를 복사했어요'));
   $('#btnSharedStart').addEventListener('click', () => {
     if (profileComplete()) { state.entered = true; showScreen('home'); return; }
     state.profile.biz = s.biz;
@@ -2550,7 +2550,7 @@ function bindEvents() {
   /* 홈 버튼 */
   $('#btnShareMain').addEventListener('click', shareCard);
   $('#btnPngMain').addEventListener('click', exportPng);
-  $('#btnCopyMain').addEventListener('click', () => copyText(kakaoText(state.fortune), '카톡에 붙여 넣을 문구를 복사했습니다'));
+  $('#btnCopyMain').addEventListener('click', () => copyText(kakaoText(state.fortune), '카톡에 붙여 넣을 문구를 복사했어요'));
   $('#btnMore').addEventListener('click', () => showScreen('analysis'));
   $('#btnSaveAmuletTop').addEventListener('click', openShareSheet);
   $('#btnAnSave').addEventListener('click', openShareSheet);
@@ -2641,7 +2641,7 @@ function checkDateRollover() {
     state.selDay = now;
     if (state.entered) {
       renderHome(); renderAnalysis(); renderMy(); renderCalendar();
-      toast('날짜가 바뀌어 오늘 부적을 새로 뽑았습니다');
+      toast('날짜가 바뀌어 오늘 부적을 새로 뽑았어요');
     }
   }
 }
