@@ -430,7 +430,7 @@ select.input{
   border:1.5px solid #E0D3BC;background:#FFFDF8;border-radius:9px;padding:9px 12px;
   font-size:15px;color:var(--ink-2);font-weight:600;min-height:48px;
 }
-.affil-chip em{font-style:normal;font-size:12px;letter-spacing:0;color:#8A5A1F;background:#F6E7CB;border-radius:3px;padding:1px 4px}
+.affil-chip em{font-style:normal;font-size:13px;letter-spacing:0;color:#8A5A1F;background:#F6E7CB;border-radius:3px;padding:1px 4px}
 .affil-chip:active{background:#F7EFDC}
 
 /* ---------- 길일 근거 ---------- */
@@ -466,7 +466,7 @@ select.input{
 .pillar .p-k{font-size:14px;color:var(--muted);letter-spacing:.4px;font-weight:600}
 .pillar .p-s{font-family:var(--serif);font-size:26px;color:var(--ink);line-height:1.25;margin-top:4px;font-weight:700}
 .pillar .p-ch{font-size:14px;color:var(--muted);margin-top:3px;font-weight:500}
-.pillar .p-ss{font-size:13.5px;color:var(--gold);margin-top:4px;letter-spacing:0;font-weight:700}
+.pillar .p-ss{font-size:14px;color:var(--gold);margin-top:4px;letter-spacing:0;font-weight:700}
 .pillar.me{border-color:#D9BE86;background:#FBF3E4}
 .pillar.me .p-s{color:var(--gold)}
 .kv{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:16.5px}
@@ -645,7 +645,7 @@ select.input{
   flex:1;min-width:160px;border:1px dashed #D9CDB8;border-radius:8px;padding:10px 12px;
   font-size:14px;color:var(--muted);background:#FBF6EA;line-height:1.5;
 }
-.ad-slot b{display:block;color:var(--gold);font-size:13.5px;margin-bottom:2px;font-weight:800}
+.ad-slot b{display:block;color:var(--gold);font-size:14px;margin-bottom:2px;font-weight:800}
 
 /* 보상형 광고 데모 모달 */
 .ad-modal{
