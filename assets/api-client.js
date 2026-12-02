@@ -13,7 +13,8 @@ window.JangsaApi = (function () {
     let b = '';
     try {
       const q = new URLSearchParams(location.search).get('api');
-      if (q && /^https?:\/\//i.test(q)) b = q;
+      /* ?api= 는 로컬 검증용. 외부 주소로 동네 코드가 새지 않도록 로컬만 허용한다. */
+      if (q && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(q)) b = q;
     } catch (e) { /* 무시 */ }
     if (!b) b = CFG.apiBase || '';
     return String(b).replace(/\/+$/, '');
