@@ -2928,8 +2928,8 @@ function renderShared(s) {
     ? '오늘의 사업운 부적이 도착했어요'
     : `${dstr(s.date)}에 뽑은 부적이 도착했어요`;
   $('#sharedDesc').textContent = isToday
-    ? '보내 주신 오늘 부적이에요. 업종만 고르면 나도 바로 내 부적을 받을 수 있어요.'
-    : '그날 뽑은 부적이에요. 아래 버튼을 누르면 오늘 내 부적을 바로 뽑아요.';
+    ? '보내 주신 오늘 부적이에요. 아래 버튼을 누르면 생일 없이 바로 내 오늘 부적이 열립니다.'
+    : '그날 뽑은 부적이에요. 아래 버튼을 누르면 오늘 내 부적이 바로 열립니다.';
   $('#sharedAmuletSvg') && $('#sharedAmuletSvg').remove();
   const stage = $('#sharedAmuletStage');
   if (stage) { stage.innerHTML = ''; stage.appendChild(buildAmuletClone('X', 'sharedAmuletSvg')); }
