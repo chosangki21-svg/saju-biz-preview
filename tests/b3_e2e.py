@@ -112,6 +112,21 @@ def main():
             page.wait_for_selector("#screen-radar.active")
             page.wait_for_timeout(1200)
             assert "같은 업종" in page.text_content("#radarBody")
+            # 상세는 기본 접힘 — 심화 버튼이 보이지 않아야 한다
+            assert not page.locator('[data-deep="comp"]').is_visible(), "심화 버튼이 기본으로 보임"
+            assert page.locator("#acc-comp-body").is_hidden(), "같은 업종 상세가 기본으로 펼쳐짐"
+            page.screenshot(path=f"{OUT}/radar-collapsed.png")
+            # 눌러서 바로 펼쳐지는지
+            page.click("#radarBody [data-acc-toggle=\"comp\"]")
+            page.wait_for_timeout(300)
+            assert page.locator("#acc-comp-body").is_visible(), "같은 업종 상세가 펼쳐지지 않음"
+            assert page.get_attribute("#radarBody [data-acc-toggle=\"comp\"]", "aria-expanded") == "true"
+            page.click("#radarBody [data-acc-toggle=\"comp\"]")
+            page.wait_for_timeout(250)
+            assert page.locator("#acc-comp-body").is_hidden(), "같은 업종 상세가 다시 접히지 않음"
+            page.screenshot(path=f"{OUT}/radar-accordion.png")
+            page.click("#radarBody [data-acc-toggle=\"deep\"]")
+            page.wait_for_timeout(350)
             page.locator('[data-deep="comp"]').scroll_into_view_if_needed()
             page.click('[data-deep="comp"]')
             page.wait_for_selector("#adModal.open", timeout=3000)
@@ -119,15 +134,23 @@ def main():
             page.wait_for_timeout(600)
             assert page.locator("#deepDetail").text_content().strip() != ""
             page.screenshot(path=f"{OUT}/radar-deep-open.png")
-        step("레이더·심화 열기", radar)
+        step("레이더·접기/펼치기·심화", radar)
 
         def planner():
             page.click('.tab[data-screen="planner"]')
             page.wait_for_selector("#screen-planner.active")
+            assert page.locator("#pl-biz-detail").is_hidden(), "단계 설명이 기본으로 펼쳐짐"
+            page.screenshot(path=f"{OUT}/planner-collapsed.png")
+            page.click("#plannerBody [data-pl-toggle=\"biz\"]")
+            page.wait_for_timeout(300)
+            assert page.locator("#pl-biz-detail").is_visible(), "단계 설명이 펼쳐지지 않음"
+            page.click("#plannerBody [data-pl-toggle=\"biz\"]")
+            page.wait_for_timeout(250)
+            assert page.locator("#pl-biz-detail").is_hidden(), "단계 설명이 다시 접히지 않음"
             page.locator(".pl-todo input").first.check()
             page.wait_for_timeout(400)
             assert "1/21" in page.text_content("#plannerBody")
-        step("개업 체크 진행", planner)
+        step("개업 체크 진행·설명 접기", planner)
 
         def my():
             page.click('.tab[data-screen="my"]')

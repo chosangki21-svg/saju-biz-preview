@@ -40,6 +40,34 @@ const dstr = d => `${d.getMonth() + 1}월 ${d.getDate()}일(${DOW[d.getDay()]})`
 const dateLabel = d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* ---------------------------------------------------------
+   받침 조사 — 업종·동네처럼 화면에서 정해지는 말 뒤에 붙는 조사를 고른다
+   카페 → 카페가 / 음식점 → 음식점이 / 소매/매장 → 소매/매장이 /
+   미용/서비스 → 미용/서비스가 / 온라인/기타 → 온라인/기타가
+   --------------------------------------------------------- */
+const JOSA_PAIRS = {
+  '이/가': ['이', '가'], '은/는': ['은', '는'], '을/를': ['을', '를'],
+  '과/와': ['과', '와'], '으로/로': ['으로', '로'], '이에요/예요': ['이에요', '예요']
+};
+const DIGIT_JONG = [1, 8, 0, 1, 0, 0, 1, 8, 8, 0];   /* 영 일 이 삼 사 오 육 칠 팔 구 */
+const LATIN_JONG = { l: 8, m: 1, n: 1, r: 8, b: 1, k: 1, g: 1, d: 1, t: 1, p: 1, c: 1, s: 1, x: 1, z: 1 };
+function jongOf(word) {
+  const w = String(word == null ? '' : word);
+  for (let i = w.length - 1; i >= 0; i--) {
+    const ch = w.charAt(i), code = ch.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) return (code - 0xAC00) % 28;   /* 한글 음절의 종성 */
+    if (/[0-9]/.test(ch)) return DIGIT_JONG[Number(ch)];
+    if (/[a-zA-Z]/.test(ch)) { const v = LATIN_JONG[ch.toLowerCase()]; return v == null ? 0 : v; }
+  }
+  return 0;
+}
+function josa(word, pair) {
+  const forms = JOSA_PAIRS[pair] || JOSA_PAIRS['이/가'];
+  const jong = jongOf(word);
+  if (pair === '으로/로') return (jong === 0 || jong === 8) ? forms[1] : forms[0];
+  return jong === 0 ? forms[1] : forms[0];
+}
+
 /* =========================================================
    1-B. B2 공통 상수 · 음력 변환 · 설정
    ========================================================= */
@@ -49,17 +77,17 @@ const API = window.JangsaApi || null;
 /* 12직성 — 쉬운 말 설명 */
 const SHIN_DESC = {
   建: '새로 시작하기보다 세우고 준비하는 날',
-  除: '묵은것을 정리하고 훑어내기 좋은 날',
-  滿: '채우고 더하는 날 — 과해지지 않게',
+  除: '묵은 것을 정리하고 훑어내기 좋은 날',
+  滿: '채우고 더하는 날, 과해지지 않게',
   平: '평온하게 흘러가는 날, 무리하지 않기',
   定: '약속·계약을 굳히기 좋은 날',
   執: '붙잡고 마무리하는 날',
-  破: '깨지는 날 — 계약·서명은 피하기',
+  破: '깨지는 날, 계약·서명은 피하기',
   危: '조심조심, 확인이 필요한 날',
-  成: '이루고 마무리하는 날 — 결실',
+  成: '이루고 마무리하는 날, 결실',
   收: '거둔 것을 챙기는 날',
   開: '열고 시작하기 좋은 날',
-  閉: '닫고 정리하는 날 — 새 일은 다음에'
+  閉: '닫고 정리하는 날, 새 일은 다음에'
 };
 
 const SIDO = [
@@ -471,10 +499,10 @@ const BIZ = {
       '배송 안내 문구를 손보면 문의가 줄어듭니다.'
     ],
     caution: [
-      '새 채널을 동시에 벌이면 어느 것도 안 됩니다.',
+      '새 채널을 한꺼번에 열면 어느 것도 안 됩니다.',
       '무계획 광고 예산 증액은 돈만 태웁니다.',
       '재고 없는 상품을 노출하면 취소·클레임이 붙습니다.',
-      '하루에 여러 번 가격을 바꾸면 신뢰가 깎입니다.',
+      '하루에 여러 번 가격을 바꾸면 신뢰가 떨어집니다.',
       '주문 폭주에 송장 입력을 미루면 후기가 나빠집니다.'
     ],
     action: [
@@ -732,14 +760,14 @@ const DEFAULT_PROFILE = {
 
 const state = {
   profile: { ...DEFAULT_PROFILE, region: { ...DEFAULT_REGION } },
-  data: { v: 2, checks: {}, lastCheckId: null, visits: 0, firstSeen: null, events: {}, planner: {}, unlocks: {}, proAsk: false },
+  data: { v: 2, checks: {}, lastCheckId: null, visits: 0, firstSeen: null, events: {}, planner: {}, plannerOpen: {}, unlocks: {}, proAsk: false },
   fortune: null,
   screen: 'intro',
   entered: false,
   calY: 0, calM: 0, selDay: null,
   dateKey: null,
   shared: null,
-  radar: { status: 'idle', data: null, detail: {}, loading: false },
+  radar: { status: 'idle', data: null, detail: {}, loading: false, open: {} },
   setup: { regionMsg: '', checking: false }
 };
 
@@ -796,6 +824,7 @@ function loadState() {
         firstSeen: d.data.firstSeen || null,
         events: d.data.events && typeof d.data.events === 'object' ? d.data.events : {},
         planner: d.data.planner && typeof d.data.planner === 'object' ? d.data.planner : {},
+        plannerOpen: d.data.plannerOpen && typeof d.data.plannerOpen === 'object' ? d.data.plannerOpen : {},
         unlocks: d.data.unlocks && typeof d.data.unlocks === 'object' ? d.data.unlocks : {},
         proAsk: !!(d.data.proAsk || d.data.plannerAsk)
       };
@@ -1043,7 +1072,7 @@ function rewardHTML(f) {
 function openTomorrowSheet() {
   const t = new Date(kstToday().getFullYear(), kstToday().getMonth(), kstToday().getDate() + 1);
   const f = computeFortune(state.profile, t);
-  openSheet('내일 운세 미리보기', `
+  openSheet('내일 운세 미리 보기', `
     <div class="card" style="margin-top:2px;border-color:#EFE6D2;background:#FFFDF7">
       <div class="card-title"><span class="nm">${dateLabel(t)}</span><span class="badge">${f.gzKr}일 · ${f.shinKr}일</span></div>
       <div class="r-big" style="margin-top:8px"><b>${f.total}</b><small>점 · ${f.bandLabel}</small></div>
@@ -1161,7 +1190,7 @@ function loadRadar(force) {
     }
     state.radar = {
       key, loading: false, status: res.status, message: res.message || '',
-      data: res.data || localDemo(p.biz), detail: {}
+      data: res.data || localDemo(p.biz), detail: {}, open: (state.radar && state.radar.open) || {}
     };
     track('radar_view');
     return state.radar;
@@ -1248,6 +1277,22 @@ function requiredTip(bizKey, d) {
   if (tr.count) tip += ` 이번 달 상가 거래 ${fmtNum(tr.count)}건 — 임대·매매 타이밍을 볼 때 참고하세요.`;
   return tip;
 }
+/* ---------- 레이더 화면 ----------
+   큰 숫자 세 줄과 핵심 안내만 펼쳐 두고, 상세·심화는 접었다 펴는 아코디언으로 둔다. */
+function radarOpen(id) {
+  return !!(state.radar.open && state.radar.open[id]);
+}
+function accHTML(id, title, summary, body) {
+  const open = radarOpen(id);
+  return `
+    <section class="acc${open ? ' open' : ''}" data-acc="${id}">
+      <button class="acc-head" type="button" data-acc-toggle="${id}" aria-expanded="${open ? 'true' : 'false'}" aria-controls="acc-${id}-body">
+        <span class="acc-tx"><b>${title}</b>${summary ? `<span>${summary}</span>` : ''}</span>
+        <span class="acc-caret" aria-hidden="true"></span>
+      </button>
+      <div class="acc-body" id="acc-${id}-body"${open ? '' : ' hidden'}>${body}</div>
+    </section>`;
+}
 function renderRadar() {
   const host = $('#radarBody');
   if (!host) return;
@@ -1287,45 +1332,31 @@ function renderRadar() {
         <div class="rh-row"><span class="rh-k">${tr.month ? esc(ymLabel(tr.month)) : '최근'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
         <div class="rh-row" style="border-bottom:0"><span class="rh-k">근처 산단 가동률</span><span class="rh-n">${primary && primary.opRate != null ? primary.opRate : '-'}</span><span class="rh-u">%</span></div>
       </div>
-      <p class="r-src">${statusLine}</p>`;
+      <p class="r-src">${statusLine}</p>
+      <div class="r-tip r-tip-mini"><b>오늘 써먹을 한마디</b><br>${esc(requiredTip(state.profile.biz || 'food', d))}</div>`;
 
-    const compCard = `
-      <div class="r-card">
-        <div class="r-head"><span class="nm">같은 업종 가게</span></div>
-        <p class="r-sub">${c.dong
-          ? `우리 동네에 같은 ${esc(bizLabel)}이 <b>${fmtNum(c.dong.count)}곳</b> 있어요.`
-          : '이 업종은 상가 데이터에 잘 안 잡혀요.'}</p>
-        <div class="r-line"><span>${esc((c.signgu && c.signgu.name) || '시군구')} 전체</span><b>${c.signgu ? fmtNum(c.signgu.count) + '곳' : '-'}</b></div>
-        <div class="r-line"><span>기준</span><b>${esc(c.asOf ? ymLabel(c.asOf) : '-')}</b></div>
-        <div class="r-src">출처: ${esc(API ? API.sources.stores : '소상공인시장진흥공단 상가정보')}</div>
-      </div>`;
+    const compBody = `
+      <p class="r-sub">${c.dong
+        ? `우리 동네에 같은 ${esc(bizLabel)}${josa(bizLabel, '이/가')} <b>${fmtNum(c.dong.count)}곳</b> 있어요.`
+        : '이 업종은 상가 데이터에 잘 안 잡혀요.'}</p>
+      <div class="r-line"><span>${esc((c.signgu && c.signgu.name) || '시군구')} 전체</span><b>${c.signgu ? fmtNum(c.signgu.count) + '곳' : '-'}</b></div>
+      <div class="r-line"><span>기준</span><b>${esc(c.asOf ? ymLabel(c.asOf) : '-')}</b></div>
+      <div class="r-src">출처: ${esc(API ? API.sources.stores : '소상공인시장진흥공단 상가정보')}</div>`;
 
-    const tradeCard = `
-      <div class="r-card">
-        <div class="r-head"><span class="nm">최근 상가 거래</span></div>
-        <p class="r-sub">${tr.count != null
-          ? `${tr.month ? esc(ymLabel(tr.month)) + ' 기준 ' : ''}우리 동네 상가가 <b>${fmtNum(tr.count)}건</b> 거래됐어요.${tr.prevCount != null ? ' ' + esc(tr.prevMonth ? ymLabel(tr.prevMonth) : '그 전 달') + '은 ' + fmtNum(tr.prevCount) + '건이었어요.' : ''}`
-          : '최근 거래 내역을 아직 받지 못했어요.'}</p>
-        ${uniqTrades(tr.recent).slice(0, 3).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('')}
-        <div class="r-src">상업·업무용 부동산 매매 신고 기준이라 나중에 달라질 수 있어요.<br>출처: ${esc(API ? API.sources.trades : '국토교통부 상업업무용 실거래가')}</div>
-      </div>`;
+    const tradeBody = `
+      <p class="r-sub">${tr.count != null
+        ? `${tr.month ? esc(ymLabel(tr.month)) + ' 기준 ' : ''}우리 동네 상가가 <b>${fmtNum(tr.count)}건</b> 거래됐어요.${tr.prevCount != null ? ' ' + esc(tr.prevMonth ? ymLabel(tr.prevMonth) : '그 전 달') + josa(tr.prevMonth ? ymLabel(tr.prevMonth) : '그 전 달', '은/는') + ' ' + fmtNum(tr.prevCount) + '건이었어요.' : ''}`
+        : '최근 거래 내역을 아직 받지 못했어요.'}</p>
+      ${uniqTrades(tr.recent).slice(0, 3).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('')}
+      <div class="r-src">상업·업무용 부동산 매매 신고 기준이라 나중에 달라질 수 있어요.<br>출처: ${esc(API ? API.sources.trades : '국토교통부 상업업무용 실거래가')}</div>`;
 
-    const indCard = `
-      <div class="r-card">
-        <div class="r-head"><span class="nm">근처 산단</span></div>
-        ${primary ? `<p class="r-sub"><b>${esc(primary.name)}</b> 가동률이 ${primary.opRate != null ? primary.opRate + '%' : '-'}예요.${primary.emp != null ? ' 여기서 일하는 사람이 약 ' + fmtNum(primary.emp) + '명입니다.' : ''}</p>
-        <div class="r-line"><span>종사자</span><b>${primary.emp != null ? fmtNum(primary.emp) + '명' : '-'}</b></div>`
-        : `<p class="r-sub">근처 국가산단 통계를 찾지 못했어요.</p>`}
-        <div class="r-line"><span>기준</span><b>${esc(ind.month ? ymLabel(ind.month) : '-')}</b></div>
-        <p class="r-sub">산단 사람들이 점심·단체·거래처 수요로 이어집니다.</p>
-        <div class="r-src">출처: ${esc(API ? API.sources.industry : '한국산업단지공단 산업동향조사')} · 분기 단위</div>
-      </div>`;
-
-    const tipCard = `
-      <div class="r-card">
-        <div class="r-head"><span class="nm">오늘 써 먹을 한마디</span></div>
-        <div class="r-tip">${esc(requiredTip(state.profile.biz || 'food', d))}</div>
-      </div>`;
+    const indBody = `
+      ${primary ? `<p class="r-sub"><b>${esc(primary.name)}</b> 가동률이 ${primary.opRate != null ? primary.opRate + '%' : '-'}예요.${primary.emp != null ? ' 여기서 일하는 사람이 약 ' + fmtNum(primary.emp) + '명입니다.' : ''}</p>
+      <div class="r-line"><span>종사자</span><b>${primary.emp != null ? fmtNum(primary.emp) + '명' : '-'}</b></div>`
+      : `<p class="r-sub">근처 국가산단 통계를 찾지 못했어요.</p>`}
+      <div class="r-line"><span>기준</span><b>${esc(ind.month ? ymLabel(ind.month) : '-')}</b></div>
+      <p class="r-sub">산단 사람들이 점심·단체·거래처 수요로 이어집니다.</p>
+      <div class="r-src">출처: ${esc(API ? API.sources.industry : '한국산업단지공단 산업동향조사')} · 분기 단위</div>`;
 
     const deepRows = DEEP.map(it => {
       const open = state.data.unlocks && state.data.unlocks.radar && state.data.unlocks.radar[it.id] === kstYmd();
@@ -1337,17 +1368,33 @@ function renderRadar() {
         </span>
       </div>`;
     }).join('');
+    const deepBody = `
+      ${deepRows}
+      <div id="deepDetail"></div>
+      <p class="r-src">심화 자료는 광고를 한 번 보면 오늘 하루 열려요.</p>`;
 
     host.innerHTML = `
       ${summary}
-      ${compCard}${tradeCard}${indCard}${tipCard}
-      <div class="r-card">
-        <div class="r-head"><span class="nm">더 깊이 보기</span></div>
-        ${deepRows}
+      <div class="acc-list">
+        ${accHTML('comp', '같은 업종 가게', c.dong ? fmtNum(c.dong.count) + '곳' : '', compBody)}
+        ${accHTML('trade', '최근 상가 거래', tr.count != null ? fmtNum(tr.count) + '건' : '', tradeBody)}
+        ${accHTML('ind', '근처 산단', primary && primary.opRate != null ? primary.opRate + '%' : '', indBody)}
+        ${accHTML('deep', '더 깊이 보기', '심화 3종', deepBody)}
       </div>
-      <div id="deepDetail"></div>
       <p class="foot-note">공공데이터는 신고·조사 기준이라 지금 가게와 다를 수 있어요.<br>참고용으로만 봐 주세요.</p>`;
 
+    $$('#radarBody [data-acc-toggle]').forEach(btn => btn.addEventListener('click', () => {
+      const id = btn.dataset.accToggle;
+      const body = $('#acc-' + id + '-body');
+      const open = !!(body && body.hasAttribute('hidden'));
+      state.radar.open = state.radar.open || {};
+      state.radar.open[id] = open;
+      if (body) { if (open) body.removeAttribute('hidden'); else body.setAttribute('hidden', ''); }
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      const sec = btn.closest('.acc');
+      if (sec) sec.classList.toggle('open', open);
+      track('radar_accordion');
+    }));
     $$('#radarBody [data-deep]').forEach(b => b.addEventListener('click', () => unlockDeep(b.dataset.deep)));
     $$('#radarBody [data-pro]').forEach(b => b.addEventListener('click', () => {
       state.data.proAsk = true; saveState();
@@ -1437,7 +1484,7 @@ function renderAnalysis() {
       ${pillarBoxHTML('月', chart.month, '', chart)}
       ${pillarBoxHTML('年', chart.year, '', chart)}
     </div>
-    <p class="hint" style="margin-top:12px">일간 <b style="color:#8A6A1F">${STEMS[chart.day.s].ch}(${STEMS[chart.day.s].kr}·${STEMS[chart.day.s].el})</b>이 사장님의 중심 기운이에요. 아래 글자는 그 기운에서 본 십성입니다.</p>`
+    <p class="hint" style="margin-top:12px">일간 <b style="color:#8A6A1F">${STEMS[chart.day.s].ch}(${STEMS[chart.day.s].kr}·${STEMS[chart.day.s].el})</b>${josa(STEMS[chart.day.s].el, '이/가')} 사장님의 중심 기운이에요. 아래 글자는 그 기운에서 본 십성입니다.</p>`
     : `<div class="card" style="border-color:#EFDFC0;background:#FFFDF7;margin-top:0">
         <p>생일을 넣으면 사장님 사주와 십성까지 같이 봐 드려요. 지금은 오늘 일진과 업종 기운만 반영했어요.</p>
         <button class="btn-ghost" data-go="my" style="margin-top:10px">생년월일 넣기</button>
@@ -1551,9 +1598,9 @@ function dayReasons(f) {
     const myCh = STEMS[f.chart.day.s].ch;
     if (dEl === tEl) out.push(['같은 기운', `오늘 일진의 ${EL_KR[tEl]} 기운이 사장님 일간 ${myCh}(${EL_KR[dEl]})와 같습니다. 힘이 겹쳐 밀어붙인 만큼 남는 날입니다.`]);
     else if (SAENG[tEl] === dEl) out.push(['상생', `오늘의 ${EL_KR[tEl]} 기운이 사장님의 ${EL_KR[dEl]} 기운을 살립니다(상생). 준비해 둔 일을 꺼내기 좋습니다.`]);
-    else if (SAENG[dEl] === tEl) out.push(['기운 나감', `사장님의 ${EL_KR[dEl]} 기운이 오늘 ${EL_KR[tEl]}로 흘러 나갑니다. 벌이기보다 지키는 날입니다.`]);
-    else if (GEUK[tEl] === dEl) out.push(['기운 눌림', `오늘의 ${EL_KR[tEl]} 기운이 사장님의 ${EL_KR[dEl]}을 누릅니다. 확인·점검이 먼저입니다.`]);
-    else out.push(['기운 씀', `사장님의 ${EL_KR[dEl]} 기운이 오늘 ${EL_KR[tEl]}을 이깁니다. 미뤄 둔 결단을 처리하기 좋습니다.`]);
+    else if (SAENG[dEl] === tEl) out.push(['기운 나감', `사장님의 ${EL_KR[dEl]} 기운이 오늘 ${EL_KR[tEl]} 기운으로 흘러 나갑니다. 벌이기보다 지키는 날입니다.`]);
+    else if (GEUK[tEl] === dEl) out.push(['기운 눌림', `오늘의 ${EL_KR[tEl]} 기운이 사장님의 ${EL_KR[dEl]} 기운을 누릅니다. 확인·점검이 먼저입니다.`]);
+    else out.push(['기운 씀', `사장님의 ${EL_KR[dEl]} 기운이 오늘 ${EL_KR[tEl]} 기운을 이깁니다. 미뤄 둔 결단을 처리하기 좋습니다.`]);
   } else {
     out.push(['사주 미입력', '생년월일을 넣으면 사장님 일간과 오늘 일진의 상생·합까지 함께 봅니다.']);
   }
@@ -1626,7 +1673,7 @@ function renderCalendar() {
   const kt = {
     daebak: '개업·오픈·판촉을 걸기 좋은 날',
     contract: '계약·거래처 미팅·서명에 좋은 날',
-    rest: '무리한 확장보다 정비·휴무에 두는 날',
+    rest: '무리한 확장보다 정비와 휴무에 쓰는 날',
     normal: '루틴을 지키면 무리 없는 날'
   }[k];
   const dayRecord = state.data.checks[state.selDay];
@@ -1761,10 +1808,10 @@ function renderMy() {
   $('#myReset').addEventListener('click', () => {
     if (!window.confirm('이 기기에 저장한 정보를 모두 지우고 처음 화면으로 돌아갑니다. 계속할까요?')) return;
     state.profile = { ...DEFAULT_PROFILE, region: { ...DEFAULT_REGION } };
-    state.data = { v: 2, checks: {}, lastCheckId: null, visits: 0, firstSeen: null, events: {}, planner: {}, unlocks: {}, proAsk: false };
+    state.data = { v: 2, checks: {}, lastCheckId: null, visits: 0, firstSeen: null, events: {}, planner: {}, plannerOpen: {}, unlocks: {}, proAsk: false };
     state.entered = false;
     state.fortune = null;
-    state.radar = { status: 'idle', data: null, detail: {}, loading: false };
+    state.radar = { status: 'idle', data: null, detail: {}, loading: false, open: {} };
     saveState();
     fillSetup();
     showScreen('intro');
@@ -1878,7 +1925,7 @@ async function checkRegion(manual) {
       resolved: true, note: ''
     };
     const label = `${s.sidoNm} ${d.matched.signguNm || s.sigungu}${d.matched.adongNm ? ' · ' + d.matched.adongNm : ''}`;
-    updateRegionStatus(`${label} 기준으로 확인했습니다.${d.matched.dong && d.matched.dong !== s.dong ? ' (입력한 ' + s.dong + '은 ' + d.matched.adongNm + '에 속합니다)' : ''}`);
+    updateRegionStatus(`${label} 기준으로 확인했습니다.${d.matched.dong && d.matched.dong !== s.dong ? ' (입력한 ' + s.dong + josa(s.dong, '은/는') + ' ' + d.matched.adongNm + '에 속합니다)' : ''}`);
     track('region_resolved');
   } else {
     state.setup.region = {
@@ -1940,7 +1987,7 @@ async function saveProfile() {
   saveState();
   state.fortune = computeFortune(state.profile, kstToday());
   state.calY = kstToday().getFullYear(); state.calM = kstToday().getMonth() + 1; state.selDay = kstYmd();
-  state.radar = { status: 'idle', data: null, detail: {}, loading: false };
+  state.radar = { status: 'idle', data: null, detail: {}, loading: false, open: {} };
   renderHome(); renderAnalysis(); renderMy(); renderCalendar();
   track('setup_complete');
   const back = state.setup.returnTo;
@@ -1990,42 +2037,49 @@ const PLANNER_STEPS = [
   {
     id: 'biz', n: 1, title: '사업자등록·인허가',
     desc: '영업 전에 반드시 끝내야 하는 가장 앞 단계입니다.',
+    tip: '사업자등록은 개업일부터 20일 안에 하면 됩니다. 홈택스에서 서류 없이 10분이면 끝나요.',
     todos: ['사업자등록 신청 (홈택스 또는 세무서)', '업종 인허가 확인 (식품위생·미용업·제조 등)', '사업용 계좌 만들기'],
     affil: [], ad: '세무·노무 상담 광고 자리'
   },
   {
     id: 'lease', n: 2, title: '위치·임대차 계약',
     desc: '나중에 바꾸기 가장 어려운 결정입니다. 문서로 확인하세요.',
+    tip: '권리금은 말로만 주고받지 말고 계약서에 금액과 돌려받는 조건을 적어 두세요.',
     todos: ['보증금·월세·권리금·관리비 조건 확인', '건물 용도와 업종 허가가 맞는지 확인', '전기·수도·가스 용량 확인'],
     affil: [], ad: '상가 임대 매물 광고 자리'
   },
   {
     id: 'sign', n: 3, title: '간판·인테리어',
     desc: '첫인상을 정하는 단계. 공정 일정을 먼저 잡아 두세요.',
+    tip: '간판은 허가 대상일 수 있어요. 구청에 먼저 물어보면 뜯어 고치는 일을 막습니다.',
     todos: ['간판·시트지 견적 2곳 이상 비교', '전기 공사 일정과 인테리어 일정 맞추기', '소방·피난 기준 확인'],
     affil: ['plan-sign'], ad: '인테리어 업체 광고 자리'
   },
   {
     id: 'pos', n: 4, title: '단말기·POS·주방 설비',
     desc: '오픈 날 결제가 막히면 하루가 날아갑니다.',
+    tip: '카드 단말기는 개통까지 며칠 걸릴 수 있어요. 오픈 날짜에서 거꾸로 계산해 신청하세요.',
     todos: ['카드 단말기 신청·개통', 'POS·키오스크 설치와 메뉴 입력', '주방 설비 시운전 해 보기'],
     affil: ['plan-pos', 'plan-kitchen'], ad: '카드단말기·POS 광고 자리'
   },
   {
     id: 'fire', n: 5, title: '화재보험·배상책임',
     desc: '한 번의 사고로 오픈 전 자금이 날아가지 않게.',
+    tip: '화재보험은 건물주 보험과 따로예요. 손님 배상까지 되는지 꼭 확인하세요.',
     todos: ['화재보험 가입 (건물주 보험과 별도 확인)', '배상책임보험 조건 확인', '소화기·경보기 설치'],
     affil: ['plan-fire'], ad: '보험 비교 광고 자리'
   },
   {
     id: 'hygiene', n: 6, title: '위생·비품·소모품',
     desc: '첫 손님을 받기 전 마지막 점검입니다.',
+    tip: '첫 발주는 최소 수량으로. 손님 반응을 보고 두 번째 발주에서 늘리세요.',
     todos: ['위생용품·소모품 첫 발주', '청소·방역 한 번 돌리기', '쓰레기·분리배출 방식 확인'],
     affil: ['plan-clean'], ad: '비품 도매 광고 자리'
   },
   {
     id: 'open', n: 7, title: '오픈 알리기',
     desc: '가게가 지도에 뜨지 않으면 없는 가게입니다.',
+    tip: '지도 등록은 사진 5장과 영업시간이 핵심이에요. 오픈 하루 전에 올려 두세요.',
     todos: ['네이버 플레이스·카카오맵 등록', '영업시간·메뉴·사진 올리기', '단골 후보 20명에게 오픈 소식 보내기'],
     affil: [], ad: '지역 광고 자리'
   }
@@ -2045,6 +2099,7 @@ function plannerProgress() {
     return st.todos.every((_, i) => v[i]);
   }).length };
 }
+/* 단계별로 제목·체크박스·제휴 한 줄만 펼쳐 두고, 설명·팁은 눌러서 연다 */
 function renderPlanner() {
   const host = $('#plannerBody');
   if (!host) return;
@@ -2060,17 +2115,26 @@ function renderPlanner() {
     ${PLANNER_STEPS.map(st => {
       const v = plannerState(st.id);
       const stepDone = st.todos.every((_, i) => v[i]);
+      const open = !!(state.data.plannerOpen && state.data.plannerOpen[st.id]);
       const affs = (st.affil || []).map(id => { const a = affilLink(id); return a ? { id, ...a } : null; }).filter(Boolean);
-      return `<div class="pl-step${stepDone ? ' done' : ''}" data-step="${st.id}">
+      return `<div class="pl-step${stepDone ? ' done' : ''}${open ? ' open' : ''}" data-step="${st.id}">
         <div class="pl-head">
-          <span class="pl-num">${stepDone ? '✓' : st.n}</span>
-          <span class="tx"><b>${esc(st.title)}</b><p>${esc(st.desc)}</p></span>
+          <button class="pl-toggle" type="button" data-pl-toggle="${st.id}" aria-expanded="${open ? 'true' : 'false'}" aria-controls="pl-${st.id}-detail">
+            <span class="pl-num">${stepDone ? '✓' : st.n}</span>
+            <span class="tx"><b>${esc(st.title)}</b></span>
+            <span class="pl-more">${open ? '접기' : '설명·팁'}</span>
+            <span class="pl-caret" aria-hidden="true"></span>
+          </button>
         </div>
         <ul class="pl-todos">
           ${st.todos.map((td, i) => `<label class="pl-todo${v[i] ? ' on' : ''}"><input type="checkbox" data-step="${st.id}" data-i="${i}"${v[i] ? ' checked' : ''}><span>${esc(td)}</span></label>`).join('')}
         </ul>
-        <div class="pl-foot">
-          ${affs.map(a => `<a class="affil-chip" href="${esc(a.url)}" target="_blank" rel="sponsored noopener noreferrer" data-affil="${esc(a.id)}">${esc(a.title)}<em>제휴</em></a>`).join('')}
+        ${affs.length ? `<div class="pl-foot">
+          <a class="pl-affil" href="${esc(affs[0].url)}" target="_blank" rel="sponsored noopener noreferrer" data-affil="${esc(affs[0].id)}">${esc(affs[0].title)}<em>제휴</em></a>
+        </div>` : ''}
+        <div class="pl-detail" id="pl-${st.id}-detail"${open ? '' : ' hidden'}>
+          <p class="pl-desc">${esc(st.desc)}</p>
+          <p class="pl-tip">${esc(st.tip)}</p>
           <div class="ad-slot"><b>광고</b>${esc(st.ad)}</div>
         </div>
       </div>`;
@@ -2081,6 +2145,22 @@ function renderPlanner() {
       <button class="btn-ghost" data-go="calendar" style="margin-top:10px">길일 달력에서 날짜 고르기</button>
     </div>
     <p class="hint" style="text-align:center;margin-top:14px">제휴, 광고 표시가 붙은 항목은 해당 업체와의 제휴로 수익이 생길 수 있어요.</p>`;
+
+  $$('#plannerBody [data-pl-toggle]').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.dataset.plToggle;
+    const body = $('#pl-' + id + '-detail');
+    const open = !!(body && body.hasAttribute('hidden'));
+    state.data.plannerOpen = state.data.plannerOpen || {};
+    state.data.plannerOpen[id] = open;
+    saveState();
+    if (body) { if (open) body.removeAttribute('hidden'); else body.setAttribute('hidden', ''); }
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const card = btn.closest('.pl-step');
+    if (card) card.classList.toggle('open', open);
+    const more = btn.querySelector('.pl-more');
+    if (more) more.textContent = open ? '접기' : '설명·팁';
+    track('planner_detail');
+  }));
 
   $$('#plannerBody input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => {
     const id = cb.dataset.step, i = Number(cb.dataset.i);
@@ -2406,7 +2486,7 @@ function renderShared(s) {
     ? '오늘의 사업운 부적이 도착했어요'
     : `${dstr(s.date)}에 뽑은 부적이 도착했어요`;
   $('#sharedDesc').textContent = isToday
-    ? '보내주신 오늘 부적이에요. 업종만 고르면 나도 바로 내 부적을 받을 수 있어요.'
+    ? '보내 주신 오늘 부적이에요. 업종만 고르면 나도 바로 내 부적을 받을 수 있어요.'
     : '그날 뽑은 부적이에요. 아래 버튼을 누르면 오늘 내 부적을 바로 뽑아요.';
   $('#sharedAmuletSvg') && $('#sharedAmuletSvg').remove();
   const stage = $('#sharedAmuletStage');

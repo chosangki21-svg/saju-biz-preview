@@ -626,21 +626,31 @@ select.input{
 .pl-progress .top span{margin-left:auto;font-size:15px;color:var(--muted);font-weight:600}
 .pl-bar{height:10px;background:#EFE6D5;border-radius:8px;overflow:hidden;margin-top:12px}
 .pl-bar i{display:block;height:100%;background:linear-gradient(90deg,#C9A96A,#B91C1C);transition:width .3s}
-.pl-step{border:0;border-top:1px solid var(--line);background:transparent;border-radius:0;padding:22px 0 6px;margin-bottom:0;box-shadow:none}
-.pl-head{display:flex;align-items:flex-start;gap:12px}
+.pl-step{border:0;border-top:1px solid var(--line);background:transparent;border-radius:0;padding:16px 0 4px;margin-bottom:0;box-shadow:none}
+.pl-head{display:flex;align-items:center;gap:12px}
+.pl-toggle{width:100%;display:flex;align-items:center;gap:12px;background:transparent;border:0;padding:0;font-family:inherit;text-align:left;cursor:pointer;min-height:44px}
 .pl-num{
   flex:0 0 30px;height:30px;border-radius:8px;background:var(--gold-soft);border:0;
-  display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--gold);font-weight:800;margin-top:2px;
+  display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--gold);font-weight:800;
 }
 .pl-step.done .pl-num{background:#E7F1E6;color:#2F6B3C}
 .pl-head .tx{min-width:0;flex:1}
 .pl-head .tx b{display:block;font-size:19px;color:var(--ink);font-weight:800;letter-spacing:-.4px;line-height:1.4}
-.pl-head .tx p{margin:6px 0 0;font-size:16px;line-height:1.6;color:var(--ink-2)}
-.pl-todos{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
-.pl-todo{display:flex;align-items:flex-start;gap:12px;cursor:pointer;font-size:16.5px;line-height:1.55;color:var(--ink-2);padding:9px 0;min-height:44px}
-.pl-todo input{width:20px;height:20px;margin-top:2px;accent-color:var(--red);flex:0 0 auto}
+.pl-more{flex:0 0 auto;font-size:14px;color:var(--muted);font-weight:600}
+.pl-caret{flex:0 0 10px;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-top:-4px;transition:transform .2s}
+.pl-step.open .pl-caret{transform:rotate(-135deg);margin-top:4px}
+.pl-todos{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0}
+.pl-todo{display:flex;align-items:flex-start;gap:12px;cursor:pointer;font-size:16.5px;line-height:1.5;color:var(--ink-2);padding:6px 0;min-height:38px}
+.pl-todo input{width:20px;height:20px;margin-top:1px;accent-color:var(--red);flex:0 0 auto}
 .pl-todo.on{color:#948B7D;text-decoration:line-through}
-.pl-foot{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+.pl-foot{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.pl-affil{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:15px;color:var(--ink-2);font-weight:600;padding:4px 0;min-height:32px}
+.pl-affil em{font-style:normal;font-size:13px;color:#8A5A1F;background:#F6E7CB;border-radius:3px;padding:1px 4px}
+.pl-detail{margin-top:10px;padding-top:12px;border-top:1px dashed var(--line)}
+.pl-detail[hidden]{display:none}
+.pl-desc{margin:0;font-size:16px;line-height:1.6;color:var(--ink-2)}
+.pl-tip{margin:9px 0 0;font-size:15.5px;line-height:1.6;color:#5A4718;background:var(--gold-soft);border-radius:4px;padding:12px 14px}
+.pl-detail .ad-slot{margin-top:10px}
 .ad-slot{
   flex:1;min-width:160px;border:1px dashed #D9CDB8;border-radius:8px;padding:10px 12px;
   font-size:14px;color:var(--muted);background:#FBF6EA;line-height:1.5;
@@ -669,8 +679,7 @@ select.input{
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
 /* B3 동네 레이더 히어로: 큰 숫자 세 줄 */
-.radar-hero{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:14px}
-.rh-row{display:flex;align-items:baseline;gap:12px;padding:16px 0;border-bottom:1px solid var(--line-soft);text-decoration:none;color:inherit}
+.radar-hero{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:14px}.rh-row{display:flex;align-items:baseline;gap:12px;padding:16px 0;border-bottom:1px solid var(--line-soft);text-decoration:none;color:inherit}
 .rh-row .rh-k{font-size:17px;color:var(--ink-2);font-weight:600;flex:1;letter-spacing:-.3px}
 .rh-row .rh-n{font-size:34px;color:var(--ink);font-weight:800;letter-spacing:-1.6px;line-height:1;font-variant-numeric:tabular-nums}
 .rh-row .rh-n.hot{color:var(--red)}
@@ -691,3 +700,21 @@ select.input{
 /* 하단 안내 */
 .foot-note{font-size:15px;color:var(--muted);line-height:1.65;text-align:center;margin-top:18px}
 .foot-note b{color:var(--ink-2);font-weight:700}
+
+/* =========================================================================
+   B4 — 레이더 상세 접기/펼치기 (아코디언)
+   ========================================================================= */
+.acc-list{border-top:1px solid var(--line);margin-top:20px}
+.acc{border-bottom:1px solid var(--line)}
+.acc-head{width:100%;display:flex;align-items:center;gap:12px;background:transparent;border:0;padding:16px 0;font-family:inherit;text-align:left;cursor:pointer;min-height:58px}
+.acc-tx{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.acc-tx b{font-size:19px;color:var(--ink);font-weight:800;letter-spacing:-.4px}
+.acc-tx span{font-size:15.5px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.acc-caret{flex:0 0 11px;width:11px;height:11px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-top:-4px;transition:transform .2s}
+.acc.open .acc-caret{transform:rotate(-135deg);margin-top:4px}
+.acc:last-child{border-bottom:0}
+.acc-body{padding:0 0 18px}
+.acc-body[hidden]{display:none}
+.acc-body .r-sub:first-child{margin-top:0}
+.acc-body .r-src{margin-top:14px}
+.r-tip.r-tip-mini{margin-top:16px}
