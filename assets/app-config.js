@@ -7,7 +7,7 @@
    ========================================================================= */
 window.JANGSAWUN_CONFIG = {
   /* 배포한 프록시 주소. 예: 'https://jangsawun-api.<계정>.workers.dev' */
-  apiBase: '',
+apiBase: 'https://jangsawun-api.chosangki21.workers.dev',
 
   /* 보상형 광고 슬롯 (실제 SDK 연결 전에는 데모 화면으로 동작) */
   ads: {
