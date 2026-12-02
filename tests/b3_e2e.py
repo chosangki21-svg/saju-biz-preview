@@ -46,8 +46,14 @@ def main():
         page.wait_for_timeout(700)
 
         step("인트로 보임", lambda: page.wait_for_selector("#screen-intro.active", timeout=4000))
+        # B5: 인트로 CTA는 바로 부적으로 간다. 전체 입력 폼은 내 정보에서 연다.
         page.click("#btnIntroStart")
+        page.wait_for_selector("#screen-home.active", timeout=5000)
         page.wait_for_timeout(400)
+        page.click('.tab[data-screen="my"]')
+        page.wait_for_timeout(400)
+        page.click("#btnMyEdit")
+        page.wait_for_timeout(300)
 
         def fill_setup():
             page.wait_for_selector("#screen-setup.active")
@@ -60,7 +66,13 @@ def main():
             page.screenshot(path=f"{OUT}/setup-filled.png")
         step("정보 입력", fill_setup)
 
-        step("저장 후 홈", lambda: (page.click("#btnSetupSave"), page.wait_for_selector("#screen-home.active", timeout=6000), page.wait_for_timeout(900)))
+        def save_to_home():
+            page.click("#btnSetupSave")
+            page.wait_for_timeout(1200)
+            page.click('.tab[data-screen="home"]')
+            page.wait_for_selector("#screen-home.active", timeout=6000)
+            page.wait_for_timeout(700)
+        step("저장 후 홈", save_to_home)
         step("점수 3개", lambda: page.wait_for_function("document.querySelectorAll('#homeScores .s-card').length===3", timeout=3000))
         step("체크 카드", lambda: page.wait_for_selector("#checkRow", timeout=3000))
 
@@ -172,6 +184,7 @@ def main():
             page.wait_for_selector("#sheet.open")
             assert "알림" in page.text_content("#sheetTitle")
             page.click("#sheetClose")
+            page.wait_for_timeout(500)
         step("메뉴·알림 시트", menu_bell)
 
         def share_sheet():
@@ -180,6 +193,7 @@ def main():
             assert "저장" in page.text_content("#sheetTitle")
             page.screenshot(path=f"{OUT}/share-sheet.png")
             page.click("#sheetClose")
+            page.wait_for_timeout(400)
         step("부적 저장/공유 시트", share_sheet)
 
         # 다크모드 에뮬레이션 — 배경 안 뒤집히는지

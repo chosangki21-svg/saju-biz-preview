@@ -70,8 +70,8 @@
     </div>
     <div class="card">
       <div class="card-title"><span class="nm">나도 오늘 부적 받기</span></div>
-      <p>업종만 고르면 오늘 부적이 바로 나옵니다. 생일까지 넣으면 사주도 같이 봐 드려요.</p>
-      <button class="btn-primary" id="btnSharedStart">나도 내 부적 받기</button>
+      <p>아래 버튼을 누르면 생일 없이 바로 오늘 내 부적이 열립니다. 생일은 넣고 싶을 때만 넣으세요.</p>
+      <button class="btn-primary" id="btnSharedStart">내 오늘 부적 보러 가기</button>
       <button class="btn-ghost" id="btnSharedCopy">이 부적 링크 복사</button>
       <p class="hint" style="text-align:center">보낸 분의 생일 같은 건 링크에 담기지 않아요.</p>
     </div>
@@ -82,38 +82,28 @@
        ============================================================ -->
   <section class="screen active" id="screen-intro">
     <div class="intro-hero">
-      <span class="intro-mark cjk" aria-hidden="true">福</span>
-      <p class="intro-kicker">사장님 전용 · 매일 아침 한 장</p>
-      <h1>사장님 장사운</h1>
-      <p class="intro-sub">오늘 장사운 한 장,<br>우리 동네 상권까지</p>
+      <p class="intro-kicker">사장님 장사운 · 매일 아침 한 장</p>
+      <h1>오늘 부적 한 장,<br>가게 챙길 일 하나.</h1>
+      <p class="intro-sub">생일도 동네도 넣지 않고, 지금 바로 열립니다.</p>
     </div>
 
     <div class="intro-showcase">
-      <div class="intro-amulet" aria-hidden="true">
+      <div class="intro-amulet" aria-hidden="true" id="introAmulet">
         <span class="ia-frame"></span>
-        <span class="ia-top cjk">사업</span>
-        <span class="ia-top cjk">대박</span>
-        <span class="ia-sub">바라는 모든 일이<br>잘 풀립니다</span>
-        <span class="ia-seal cjk">大吉</span>
+        <span class="ia-top cjk" id="iaT1">사업</span>
+        <span class="ia-top cjk" id="iaT2">대박</span>
+        <span class="ia-sub" id="iaSub">바라는 모든 일이<br>잘 풀립니다</span>
+        <span class="ia-seal cjk" id="iaSeal">大吉</span>
       </div>
-      <div class="intro-points">
-        <div class="ip">
-          <b>매일 아침, 오늘의 부적 한 장</b>
-          <span>사장님 생일과 오늘 일진으로 사업, 재물, 손님 운을 봅니다</span>
-        </div>
-        <div class="ip">
-          <b>왜 이 날이 좋은 날인지</b>
-          <span>계약·개업·인사, 그날의 근거를 쉬운 말로 같이 봅니다</span>
-        </div>
-        <div class="ip">
-          <b>우리 동네 장사 분위기</b>
-          <span>같은 업종 가게 수, 이번 달 상가 거래, 근처 산단까지</span>
-        </div>
+      <div class="intro-example">
+        <span class="ie-k">가게 챙길 일 예시 · 카페</span>
+        <p>영업 시작 전에 지도에 표시된 오늘 영업시간을 확인하세요.</p>
       </div>
     </div>
 
-    <button class="btn-primary" id="btnIntroStart">내 가게 정보 넣고 시작</button>
-    <p class="hint" style="text-align:center;margin-top:12px">회원가입 없어요. 넣은 정보는 이 폰에만 저장돼요.</p>
+    <button class="btn-primary intro-cta" id="btnIntroStart">오늘 부적 바로 보기</button>
+    <button class="intro-link" id="btnIntroBirth" type="button">생일 먼저 넣고 맞춤으로 볼래요</button>
+    <p class="hint" style="text-align:center;margin-top:10px">회원가입 없어요. 업종은 한 번만 누르면 바뀝니다.<br>넣은 정보는 이 폰에만 저장돼요.</p>
     <div class="intro-foot">
       <span>공공데이터로 보는 동네 상권</span><i></i><span>재미로 보는 운세</span>
     </div>
@@ -213,8 +203,19 @@
       </button>
     </header>
 
+    <div class="share-banner" id="shareBanner" hidden></div>
+
+    <div class="biz-quick-wrap">
+      <div class="bqz-head">
+        <span>내 업종</span>
+        <span class="bqz-note">한 번만 누르면 우리 가게 기준으로 바뀝니다</span>
+      </div>
+      <div class="biz-quick" id="bizQuick" role="group" aria-label="업종 선택"></div>
+    </div>
+
     <div class="home-grid">
       <div class="home-aside">
+        <div class="mode-note" id="modeNote"></div>
         <div class="amulet-wrap">
           <div class="amulet-stage">
             <button class="amulet-save" id="btnSaveAmuletTop" aria-label="오늘 부적 저장·공유">
@@ -335,8 +336,8 @@
                 </g>
 
                 <g class="cjk-t" text-anchor="middle">
-                  <text class="amulet-title" x="160" y="148" font-size="47" letter-spacing="9" fill="#F7D98C">사업</text>
-                  <text class="amulet-title" x="160" y="209" font-size="47" letter-spacing="9" fill="#F7D98C">대박</text>
+                  <text id="amuletT1" class="amulet-title" x="160" y="148" font-size="47" letter-spacing="9" fill="#F7D98C">사업</text>
+                  <text id="amuletT2" class="amulet-title" x="160" y="209" font-size="47" letter-spacing="9" fill="#F7D98C">대박</text>
                 </g>
 
                 <g stroke="#E7C68C" stroke-opacity=".8" fill="none">
@@ -345,8 +346,8 @@
                 </g>
 
                 <g class="cjk" text-anchor="middle">
-                  <text class="amulet-sub" x="160" y="262" font-size="13" letter-spacing="1.6" fill="#F7D98C">바라는 모든 일이</text>
-                  <text class="amulet-sub" x="160" y="284" font-size="13" letter-spacing="1.6" fill="#F7D98C">잘 풀립니다</text>
+                  <text id="amuletSubA" class="amulet-sub" x="160" y="262" font-size="13" letter-spacing="1.6" fill="#F7D98C">바라는 모든 일이</text>
+                  <text id="amuletSubB" class="amulet-sub" x="160" y="284" font-size="13" letter-spacing="1.6" fill="#F7D98C">잘 풀립니다</text>
                 </g>
 
                 <g transform="rotate(-3 249 254)">
@@ -383,11 +384,14 @@
       </div>
 
       <div class="home-main">
-        <!-- 동네 레이더 요약 (공공데이터) -->
-        <div class="r-card" id="radarMini" style="margin-top:0;margin-bottom:12px"></div>
-
         <!-- 오늘의 가게 체크 -->
         <div class="check-card" id="checkCard"></div>
+
+        <!-- 개인 사주는 원할 때만: 생일 넣기 / 바꾸기 -->
+        <div id="birthCta"></div>
+
+        <!-- 동네 레이더 요약 (공공데이터) -->
+        <div class="r-card" id="radarMini" style="margin-top:12px;margin-bottom:12px"></div>
 
         <!-- 업종 맞춤 3종 -->
         <div class="trio" id="trio"></div>
@@ -459,6 +463,7 @@
         <button id="calNext" aria-label="다음 달"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
     </div>
+    <div id="calNote"></div>
     <div class="summary" id="calSummary"></div>
     <div class="cal-grid" id="calGrid"></div>
     <div class="legend">

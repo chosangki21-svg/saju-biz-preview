@@ -530,6 +530,53 @@ const BIZ = {
 };
 const BIZ_ORDER = ['food', 'cafe', 'retail', 'factory', 'beauty', 'online'];
 
+/* 화면 버튼에 쓰는 짧은 이름 (목록은 B5 요구: 음식점·카페·소매·제조·미용·온라인) */
+const BIZ_SHORT = { food: '음식점', cafe: '카페', retail: '소매', factory: '제조', beauty: '미용', online: '온라인' };
+
+/* 업종을 아직 고르지 않은 사장님 — 업종에 기대지 않는 공통 장사운·가게 체크.
+   B5: 입력 0개로도 오늘 부적과 가게 챙길 일이 나와야 한다. */
+const COMMON_BIZ = {
+  label: '우리 가게', el: null, ch: '店', sub: '업종 공통',
+  metrics: ['오늘 할 일', '손님 응대', '재고', '단골'],
+  advice: [
+    '오늘 우리 가게에서 하나만 바꿔 보세요. 작은 변화가 손님 눈에 먼저 띕니다.',
+    '오늘 들어온 문의·주문은 그 자리에서 답하는 쪽이 남습니다.',
+    '가격표와 안내문을 한 번 읽어 보세요. 손님이 헷갈리는 곳이 보입니다.',
+    '단골 한 분에게 안부를 전하면 다음 방문이 붙습니다.',
+    '오늘 쓸 재고와 내일 쓸 재고를 나눠 두면 마감이 가벼워집니다.'
+  ],
+  caution: [
+    '확인 없이 새로 벌이는 일은 오늘 하나로 줄이세요.',
+    '바쁜 시간대에 직원을 지적하면 하루 전체가 흔들립니다.',
+    '즉흥 할인은 단골의 가격 기준을 무너뜨립니다.',
+    '말로 한 약속은 문자로 남기지 않으면 잊힙니다.',
+    '계약·서명은 한 번 더 읽고 넘기세요.'
+  ],
+  action: [
+    '오늘 영업시간이 지도·배달앱과 맞는지 확인',
+    '카드 단말기·영수증 용지 잔량 확인',
+    '오늘 쓸 재고 한 번 세어 보기',
+    '단골 한 분에게 안부 문자',
+    '리뷰 한 건에 답글 달기',
+    '직원에게 오늘 목표 하나 알려 주기'
+  ],
+  hours: [
+    '문 여는 첫 30분이 하루를 결정합니다.',
+    '손님이 뜸한 시간에 정리 한 가지를 끝내세요.',
+    '마감 전 내일 준비 하나만 해 두면 아침이 편합니다.'
+  ],
+  checks: [
+    { id: 'common-1', text: '지도·배달앱에 표시된 오늘 영업시간이 맞는지 확인하기' },
+    { id: 'common-2', text: '카드 단말기·영수증 용지 잔량 확인하고 문 열기' },
+    { id: 'common-3', text: '오늘 쓸 재고를 한 번 세어 보기' },
+    { id: 'common-4', text: '단골 한 분에게 안부 문자 보내기' },
+    { id: 'common-5', text: '리뷰 한 건에 답글 달기' },
+    { id: 'common-6', text: '직원에게 오늘 목표 하나 알려 주기' },
+    { id: 'common-7', text: '가게 앞 안내문·가격표가 최신인지 확인하기' }
+  ]
+};
+function bizOf(key) { return (key && BIZ[key]) ? BIZ[key] : COMMON_BIZ; }
+
 /* =========================================================
    4. 운의 결 (band)
    ========================================================= */
@@ -597,6 +644,114 @@ const BAND = {
 };
 const bandOf = s => s >= 92 ? 'daebak' : s >= 85 ? 'great' : s >= 76 ? 'good' : s >= 68 ? 'calm' : 'rest';
 
+/* =========================================================
+   4-B. 부적 카드 — 날짜·일진·운세 결·업종에 따라 매일 바뀐다
+   같은 날 같은 업종이면 같은 카드, 날이 바뀌면 큰 글씨·문구·도장·색이 바뀐다.
+   ========================================================= */
+const AMULET_TONES = {
+  hot:  { s: ['#C92E28', '#C22722', '#AC1D18', '#9E1B16'], glow: '#E8624F', wave: '#EBCB92' },
+  gold: { s: ['#BE3A21', '#AC2A18', '#98200F', '#84190C'], glow: '#F0A23C', wave: '#F2D49A' },
+  warm: { s: ['#C4402F', '#B33325', '#9E281B', '#8B2116'], glow: '#F2836A', wave: '#F0D2A0' },
+  calm: { s: ['#B04B3E', '#9C3A2E', '#862C22', '#76251C'], glow: '#D98A63', wave: '#E6C79A' },
+  rest: { s: ['#A85349', '#93423A', '#7C342C', '#6B2C25'], glow: '#C98878', wave: '#DEC29B' }
+};
+/* 그날 일진의 오행에 따라 금선·문양 빛을 살짝 바꾼다 (날마다 눈에 띄는 차이) */
+const DAY_ACCENT = {
+  목: { glow: '#E3A57F', wave: '#F2DBAE' },
+  화: { glow: '#F2836A', wave: '#F0D2A0' },
+  토: { glow: '#E9AE6E', wave: '#EFD3A2' },
+  금: { glow: '#F2CE86', wave: '#F6E2B4' },
+  수: { glow: '#DE948C', wave: '#E8CDA4' }
+};
+const AMULET_VARIANTS = [
+  { id: 'daebak', l1: '사업', l2: '대박', sub: ['바라는 모든 일이', '잘 풀립니다'], seal: '大吉', tone: 'hot', bands: ['daebak'] },
+  { id: 'money', l1: '재물', l2: '가득', sub: ['들어오는 돈이', '크게 붙는 날'], seal: '財', tone: 'gold', bands: ['daebak', 'great', 'good'] },
+  { id: 'allpass', l1: '만사', l2: '형통', sub: ['미뤄 둔 일이', '술술 풀립니다'], seal: '吉', tone: 'hot', bands: ['daebak', 'great', 'good'] },
+  { id: 'guests', l1: '손님', l2: '북적', sub: ['사람이 돈을', '데리고 옵니다'], seal: '旺', tone: 'warm', bands: ['daebak', 'great', 'good'] },
+  { id: 'helper', l1: '귀인', l2: '상봉', sub: ['도와줄 사람이', '나타나는 날'], seal: '和', tone: 'warm', bands: ['great', 'good', 'calm'] },
+  { id: 'stepup', l1: '매출', l2: '상승', sub: ['한 걸음씩', '올라가는 날'], seal: '旺', tone: 'gold', bands: ['great', 'good', 'calm'] },
+  { id: 'openup', l1: '가게', l2: '활짝', sub: ['문을 활짝 열고', '손님 맞는 날'], seal: '旺', tone: 'warm', bands: ['great', 'good'] },
+  { id: 'calm', l1: '차분한', l2: '하루', sub: ['정리와 점검이', '남는 날'], seal: '和', tone: 'calm', bands: ['good', 'calm'] },
+  { id: 'tidy', l1: '정리', l2: '정돈', sub: ['가게 안을 한 번', '훑어보는 날'], seal: '和', tone: 'calm', bands: ['calm', 'rest', 'good'] },
+  { id: 'seed', l1: '씨앗', l2: '심기', sub: ['다음 달을 위해', '하나 심는 날'], seal: '福', tone: 'gold', bands: ['calm', 'rest', 'good'] },
+  { id: 'thank', l1: '감사', l2: '인사', sub: ['단골에게 먼저', '고맙다 말하는 날'], seal: '福', tone: 'warm', bands: ['calm', 'rest', 'good'] },
+  { id: 'guard', l1: '지킴', l2: '우선', sub: ['벌이기보다', '지키는 날'], seal: '福', tone: 'calm', bands: ['rest', 'calm'] },
+  { id: 'rest', l1: '잠시', l2: '쉼', sub: ['쉬는 것도', '장사의 일부'], seal: '休', tone: 'rest', bands: ['rest'] },
+  { id: 'slow', l1: '천천히', l2: '한 걸음', sub: ['급할수록 돌아가도', '되는 날'], seal: '平', tone: 'rest', bands: ['rest', 'calm'] }
+];
+/* 날짜로 카드를 고른다. 어제 보여 준 카드와 같으면 다음 카드로 넘긴다.
+   어제 카드도 같은 규칙으로 고른 값이어야 해서 하루치를 거슬러 계산한다. */
+function amuletOn(date, bizKey, band, depth) {
+  const pool = AMULET_VARIANTS.filter(v => v.bands.indexOf(band) >= 0);
+  const list = pool.length ? pool : AMULET_VARIANTS;
+  const key = 'amulet|' + ymd(date) + '|' + (bizKey || 'common') + '|' + band;
+  let i = Math.floor(mulberry32(hash32(key))() * list.length) % list.length;
+  if ((depth == null ? 2 : depth) > 0 && list.length > 1) {
+    try {
+      const prev = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+      const pf = computeFortune(state.profile, prev);
+      const before = amuletOn(prev, bizKey, pf.band, (depth == null ? 2 : depth) - 1);
+      if (list[i].id === before.id) i = (i + 1) % list.length;
+    } catch (e) { /* 무시 */ }
+  }
+  return list[i];
+}
+function amuletFor(f) { return amuletOn(f.date, f.bizKey || null, f.band, 2); }
+function amuletById(id) { return AMULET_VARIANTS.filter(v => v.id === id)[0] || null; }
+/* 부적 SVG에 큰 글씨·부제·도장·색을 칠한다 (원본·복제본 모두, suffix로 id 충돌을 피한다) */
+function paintAmulet(root, v, suffix, accent) {
+  if (!root || !v) return;
+  const sfx = suffix || '';
+  const base = AMULET_TONES[v.tone] || AMULET_TONES.hot;
+  const tone = accent ? { ...base, glow: accent.glow || base.glow, wave: accent.wave || base.wave } : base;
+  const pickEl = id => root.querySelector('[id="' + id + sfx + '"]');
+  const size = t => t.length <= 2 ? '47' : t.length === 3 ? '40' : '33';
+  const track = t => t.length <= 2 ? '9' : t.length === 3 ? '6' : '3';
+  [[v.l1, 'amuletT1'], [v.l2, 'amuletT2']].forEach(pair => {
+    const el = pickEl(pair[1]);
+    if (!el) return;
+    el.textContent = pair[0];
+    el.setAttribute('font-size', size(pair[0]));
+    el.setAttribute('letter-spacing', track(pair[0]));
+  });
+  const sa = pickEl('amuletSubA'), sb = pickEl('amuletSubB');
+  if (sa) sa.textContent = v.sub[0];
+  if (sb) sb.textContent = v.sub[1];
+  const seA = pickEl('amuletSealA'), seB = pickEl('amuletSealB');
+  if (seA) seA.textContent = v.seal.charAt(0) || '吉';
+  if (seB) seB.textContent = v.seal.length > 1 ? v.seal.charAt(1) : '';
+  const g = pickEl('gRed');
+  if (g) {
+    const stops = g.querySelectorAll('stop');
+    tone.s.forEach((c, i) => { if (stops[i]) stops[i].setAttribute('stop-color', c); });
+  }
+  const glow = pickEl('gRedGlow');
+  if (glow) glow.querySelectorAll('stop').forEach(s => s.setAttribute('stop-color', tone.glow));
+  const wave = pickEl('pWave');
+  if (wave) wave.querySelectorAll('path').forEach(p => p.setAttribute('stroke', tone.wave));
+  root.setAttribute('aria-label', v.l1 + ' ' + v.l2 + ' 부적');
+}
+function applyAmuletLook(f) {
+  const v = amuletFor(f);
+  paintAmulet($('#amuletSvg'), v, '', DAY_ACCENT[f.todayEl] || null);
+  state.amulet = v;
+  return v;
+}
+/* 첫 화면의 작은 부적 미리보기도 그날 것과 같은 카드로 맞춘다 */
+function paintIntroAmulet() {
+  const box = $('#introAmulet');
+  if (!box) return;
+  const f = computeFortune(state.profile, kstToday());
+  const v = amuletFor(f);
+  const tone = AMULET_TONES[v.tone] || AMULET_TONES.hot;
+  box.style.background = `linear-gradient(160deg,${tone.s[0]} 0%,${tone.s[2]} 62%,${tone.s[3]} 100%)`;
+  const t1 = $('#iaT1'), t2 = $('#iaT2'), sub = $('#iaSub'), seal = $('#iaSeal');
+  if (t1) t1.textContent = v.l1;
+  if (t2) t2.textContent = v.l2;
+  if (sub) sub.innerHTML = esc(v.sub[0]) + '<br>' + esc(v.sub[1]);
+  if (seal) seal.textContent = v.seal;
+}
+
 const GROWTH = [
   '이번 주 안에 단골 20명에게 안부를 돌려 보세요. 재방문이 가장 싼 매출입니다.',
   '가장 잘 팔리는 상품 하나를 골라 이야기를 붙여 보세요. 값이 아니라 이유가 팔립니다.',
@@ -607,6 +762,11 @@ const GROWTH = [
 ];
 
 /* 사업 기운과 오늘 기운의 이야기 */
+/* 업종을 아직 모를 때 — 사주가 아니라 날짜·일진만으로 하는 공통 한마디 */
+function commonStory(todayEl) {
+  return `오늘은 ${EL_KR[todayEl]} 기운이 도는 날입니다. 업종을 한 번 골라 두면 우리 가게 기운에 맞춰 더 자세히 봐 드려요.`;
+}
+
 function elStory(biz, todayEl) {
   if (biz.el === todayEl) return `오늘 일진은 ${EL_KR[todayEl]} 기운입니다. ${biz.label}의 기운과 같아 힘이 겹치는 날, 밀어붙인 만큼 결과가 남습니다.`;
   if (SAENG[todayEl] === biz.el) return `오늘 일진의 ${EL_KR[todayEl]} 기운이 ${biz.label}의 ${EL_KR[biz.el]} 기운을 살려 줍니다. 준비해 둔 것을 꺼내기 좋습니다.`;
@@ -638,14 +798,14 @@ function hourSpan(a, b) {
 
 function computeFortune(profile, d) {
   const P = pillars(d);
-  const bizKey = profile.biz && BIZ[profile.biz] ? profile.biz : 'food';
-  const biz = BIZ[bizKey];
+  const bizKey = profile.biz && BIZ[profile.biz] ? profile.biz : null;
+  const biz = bizOf(bizKey);
   const chart = myChart(profile);
-  const key = `${profile.birth || 'none'}|${profile.time || 'unknown'}|${bizKey}|${ymd(d)}`;
+  const key = `${profile.birth || 'none'}|${profile.time || 'unknown'}|${bizKey || 'common'}|${ymd(d)}`;
   const rng = mulberry32(hash32(key));
 
   const todayEl = STEMS[P.day.s].el;
-  const bizRel = relBonus(biz.el, todayEl);
+  const bizRel = biz.el ? relBonus(biz.el, todayEl) : 0;
   let myRel = 0, stem = { type: '', score: 0, note: '' }, branch = { type: '', score: 0, note: '' };
   let ten = null, tenBranch = null;
   if (chart) {
@@ -682,7 +842,7 @@ function computeFortune(profile, d) {
   const slots = HOUR_SLOTS.map(s => {
     const hp = hourPillar(P.day.s, s.b);
     const he = STEMS[hp.s].el;
-    let sc = relBonus(biz.el, he) * 1.4 + (s.b === 6 || s.b === 9 ? 1.5 : 0) + (rng() * 3);
+    let sc = (biz.el ? relBonus(biz.el, he) : 0) * 1.4 + (s.b === 6 || s.b === 9 ? 1.5 : 0) + (rng() * 3);
     if (chart) sc += relBonus(STEMS[chart.day.s].el, he) * 0.6;
     return {
       ...s, hp, he, sc,
@@ -706,12 +866,12 @@ function computeFortune(profile, d) {
 
   return {
     date: d, P, biz, bizKey, chart,
-    todayEl, bizEl: biz.el, bizRel, myRel,
+    todayEl, bizEl: biz.el || null, bizRel, myRel,
     ten, tenBranch, tenKr: ten ? TEN_KR[ten] : null,
     stem, branch, shin: P.shin, shinKr: SHIN_KR[P.shin], shinIndex: P.shinIndex,
     total, jae, son, seong, band, bandLabel: B.label, seal: B.seal,
     headline: pick(rng, B.lines),
-    reading: elStory(biz, todayEl) + ' ' + pick(rng, biz.advice),
+    reading: (biz.el ? elStory(biz, todayEl) : commonStory(todayEl)) + ' ' + pick(rng, biz.advice),
     jaeLine: pick(rng, B.jae), sonLine: pick(rng, B.son), seongLine: pick(rng, B.seong),
     actions: pickN(rng, biz.action, 3),
     cautions,
@@ -727,15 +887,21 @@ function computeFortune(profile, d) {
 
 /* 오늘의 가게 체크 — 업종별 후보에서 날짜 시드로 1개, 어제 것 반복 회피 */
 function todayCheck(profile, d) {
-  const bizKey = profile.biz && BIZ[profile.biz] ? profile.biz : 'food';
-  const biz = BIZ[bizKey];
+  const bizKey = profile.biz && BIZ[profile.biz] ? profile.biz : 'common';
+  const biz = bizOf(profile.biz);
   const key = ymd(d);
   const saved = state.data.checks[key];
-  if (saved && saved.text) return { id: saved.id, text: saved.text, done: !!saved.done, key };
+  /* 오늘 저장된 체크가 지금 업종의 것이면 그대로 보여 준다 (예전 기록은 id 앞부분으로 판별) */
+  const savedBiz = saved ? (saved.biz || (String(saved.id || '').indexOf(bizKey + '-') === 0 ? bizKey : '')) : '';
+  if (saved && saved.text && savedBiz === bizKey) {
+    return { id: saved.id, text: saved.text, done: !!saved.done, key, biz: bizKey };
+  }
   const rng = mulberry32(hash32('check|' + bizKey + '|' + key));
   const pool = biz.checks.filter(c => c.id !== state.data.lastCheckId);
   const c = pool.length ? pool[Math.floor(rng() * pool.length) % pool.length] : biz.checks[0];
-  return { id: c.id, text: c.text, done: false, key };
+  /* 업종을 바꿔도 오늘 이미 하나 했으면 그 사실은 그대로 둔다 */
+  const carried = !!(saved && saved.done);
+  return { id: c.id, text: c.text, done: carried, key, biz: bizKey, carried };
 }
 
 /* =========================================================
@@ -938,16 +1104,111 @@ function scoreCardsHTML(f) {
 }
 
 /* ---------- 홈 ---------- */
+function bizQuickHTML(sel) {
+  return BIZ_ORDER.map(k => {
+    const b = BIZ[k];
+    const on = sel === k;
+    return `<button type="button" class="bq-btn" data-biz="${k}" aria-pressed="${on ? 'true' : 'false'}">
+      <span class="bq-ch cjk" aria-hidden="true">${b.ch}</span><span>${BIZ_SHORT[k]}</span>
+    </button>`;
+  }).join('');
+}
+function renderBizQuick() {
+  const el = $('#bizQuick');
+  if (!el) return;
+  el.innerHTML = bizQuickHTML(state.profile.biz || null);
+}
+function renderModeNote() {
+  const el = $('#modeNote');
+  if (!el) return;
+  const p = state.profile;
+  const biz = bizOf(p.biz);
+  if (p.birth) {
+    el.className = 'mode-note personal';
+    const raw = p.birthRaw || p.birth;
+    el.innerHTML = `<span class="mn-k">사장님 사주 기준</span>
+      <span class="mn-t">${esc(raw)}${p.birthCal === 'lunar' ? ' 음력' : ' 양력'}생 · ${esc(biz.label)}${p.biz ? '' : ' (업종 공통)'}</span>`;
+  } else {
+    el.className = 'mode-note';
+    el.innerHTML = p.biz
+      ? `<span class="mn-k">오늘의 공통 장사운</span>
+      <span class="mn-t">날짜·일진에 ${esc(biz.label)} 기운을 더했어요. 생일을 넣기 전에는 사장님 사주 점수가 아닙니다.</span>`
+      : `<span class="mn-k">오늘의 공통 장사운</span>
+      <span class="mn-t">날짜·일진 기준이에요. 생일을 넣기 전에는 사장님 사주 점수가 아닙니다.</span>`;
+  }
+}
+function renderBirthCta() {
+  const el = $('#birthCta');
+  if (!el) return;
+  const p = state.profile;
+  if (!p.birth) {
+    el.innerHTML = `<div class="birth-cta">
+      <button class="btn-ghost" type="button" data-birth-open>내 생일로 맞춤 풀이 보기</button>
+      <p class="hint">생일을 넣으면 오늘 일진이 사장님 사주에 어떻게 닿는지까지 봐 드려요.</p>
+    </div>`;
+  } else {
+    el.innerHTML = `<button class="birth-edit" type="button" data-birth-open>생일·태어난 시간 바꾸기</button>`;
+  }
+}
+function renderShareBanner() {
+  const el = $('#shareBanner');
+  if (!el) return;
+  const s = state.shared;
+  if (!s || state.sharedDismissed) { el.hidden = true; el.innerHTML = ''; return; }
+  const biz = bizOf(s.biz);
+  const sameBiz = state.profile.biz === s.biz;
+  const from = (s.biz && BIZ[s.biz]) ? `${biz.label} 사장님이` : '사장님이';
+  el.hidden = false;
+  el.innerHTML = `
+    <div class="sb-tx">
+      <b>${esc(from)} 보낸 부적이 도착했어요</b>
+      <span>${sameBiz ? '같은 업종으로 오늘 부적을 열었어요.' : '내 업종으로 오늘 부적을 먼저 열었어요.'}</span>
+    </div>
+    <button class="btn-mini" id="btnOpenShared" type="button">받은 부적 보기</button>
+    <button class="sb-x" id="sbDismiss" type="button" aria-label="받은 부적 안내 닫기">✕</button>`;
+}
+/* 프로필이 바뀌었을 때 화면 전체를 다시 그린다 (화면은 그대로 둔다) */
+function refreshAll() {
+  state.fortune = computeFortune(state.profile, kstToday());
+  renderHome();
+  renderAnalysis();
+  renderCalendar();
+  renderMy();
+  if (state.screen === 'radar') renderRadar();
+}
+
+function captureRadarDraft() {
+  const g = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
+  const sidoCd = g('rd-sido'), sigungu = g('rd-sigungu'), dong = g('rd-dong');
+  if (sigungu === undefined && dong === undefined) return;
+  state.radar.draft = { sidoCd: sidoCd || '', sigungu: sigungu || '', dong: dong || '' };
+}
+function selectBiz(key) {
+  if (!BIZ[key]) return;
+  if (state.screen === 'radar') captureRadarDraft();
+  state.profile.biz = (state.profile.biz === key) ? null : key;
+  saveState();
+  refreshAll();
+  track('biz_pick');
+  toast(state.profile.biz ? `${BIZ[key].label} 기준으로 바꿨어요` : '업종 공통으로 돌아왔어요');
+}
+
 function renderHome() {
   if (!state.fortune) state.fortune = computeFortune(state.profile, kstToday());
   const f = state.fortune;
   const profile = state.profile;
-  const biz = BIZ[f.bizKey];
+  const biz = f.biz || bizOf(f.bizKey);
+
+  renderShareBanner();
+  renderBizQuick();
+  renderModeNote();
+  renderBirthCta();
 
   $('#homeDate').textContent = dateLabel(kstToday());
   $('#homeSubline').textContent = f.headline;
-  const sealEl = $('#homeSeal'); if (sealEl) sealEl.textContent = f.bandLabel === '휴식' ? '休' : f.bandLabel === '평' ? '平' : '吉';
-  setAmuletSeal(f.seal);
+  /* 그날의 부적 — 큰 글씨·부제·도장·색이 날짜·일진·운세 결에 따라 바뀐다 */
+  const av = applyAmuletLook(f);
+  const sealEl = $('#homeSeal'); if (sealEl) sealEl.textContent = av.seal.charAt(0) || '吉';
 
   $('#homeRibbon').innerHTML =
     `<span>${esc(biz.label)}</span><span>${f.gzKr}일</span><span class="seal">${esc(f.bandLabel)}</span>`;
@@ -961,7 +1222,7 @@ function renderHome() {
   $('#checkCard').innerHTML = `
     <div class="check-top">
       <span class="nm">오늘 하나만 해 보세요</span>
-      <span class="cnt">${biz.label}</span>
+      <span class="cnt">${f.bizKey ? esc(biz.label) : '업종 공통'}</span>
     </div>
     <button class="check-row${done ? ' done' : ''}" id="checkRow" role="checkbox" aria-checked="${done}">
       <span class="check-box" aria-hidden="true">
@@ -972,6 +1233,7 @@ function renderHome() {
     <div class="check-meta">
       <span>이번 주 <b>${weekDoneCount()}번</b> · ${streakDays() > 0 ? '<b>' + streakDays() + '일</b>째 이어지는 중' : '오늘부터 시작'} · 지금까지 <b>${totalDoneCount()}번</b></span>
     </div>
+    ${ck.carried ? '<p class="hint" style="margin-top:8px">오늘 이미 하나 하셨어요. 업종을 바꿔도 오늘 한 일은 그대로 셉니다.</p>' : ''}
     ${affs.length ? `<div class="affil">
       <span class="ttl">이 체크에 필요한 것</span>
       <div class="affil-chips">
@@ -1024,7 +1286,7 @@ function toggleCheck(ck) {
   const key = ck.key;
   const cur = state.data.checks[key];
   const next = !(cur && cur.done);
-  state.data.checks[key] = { id: ck.id, text: ck.text, done: next, at: new Date().toISOString() };
+  state.data.checks[key] = { id: ck.id, text: ck.text, biz: ck.biz || null, done: next, at: new Date().toISOString() };
   state.data.lastCheckId = ck.id;
   saveState();
   if (next) track('task_completed');
@@ -1072,11 +1334,13 @@ function rewardHTML(f) {
 function openTomorrowSheet() {
   const t = new Date(kstToday().getFullYear(), kstToday().getMonth(), kstToday().getDate() + 1);
   const f = computeFortune(state.profile, t);
+  const tv = amuletFor(f);
   openSheet('내일 운세 미리 보기', `
     <div class="card" style="margin-top:2px;border-color:#EFE6D2;background:#FFFDF7">
       <div class="card-title"><span class="nm">${dateLabel(t)}</span><span class="badge">${f.gzKr}일 · ${f.shinKr}일</span></div>
       <div class="r-big" style="margin-top:8px"><b>${f.total}</b><small>점 · ${f.bandLabel}</small></div>
       <p style="margin-top:8px">${esc(f.headline)}</p>
+      <div class="kv"><span>내일 부적</span><b>${esc(tv.l1)} ${esc(tv.l2)} · 도장 ${esc(tv.seal)}</b></div>
       <div class="slot" style="margin-top:10px"><span class="tag hot">대박</span><span class="t">${f.best.time}</span><span class="b">${f.best.label}</span></div>
     </div>
     <div class="card">
@@ -1096,15 +1360,19 @@ function openJaeAmulet() {
     state.data.unlocks = state.data.unlocks || {};
     state.data.unlocks.jae = kstYmd();
     saveState();
+    const money = amuletById('money') || amuletFor(f);
     openSheet('추가 금전운 부적', `
       <div class="card" style="margin-top:2px;border-color:#EFDFC0;background:linear-gradient(180deg,#FFFDF8,#FDF6E7)">
         <div class="card-title"><span class="nm">금전운 부적</span><span class="badge">${dateLabel(f.date)}</span></div>
+        <div class="sh-amu" id="jaeAmuletHost" style="margin:10px auto 6px"></div>
         <div class="r-big" style="margin-top:8px"><b>${f.jae}</b><small>점 · 재물운</small></div>
         <p style="margin-top:8px">${esc(f.jaeLine)}</p>
         <div class="kv"><span>오늘 쓸 돈</span><b>${f.jae >= 85 ? '씨앗에 쓰면 남습니다' : f.jae >= 76 ? '정해 둔 곳에만' : '오늘은 묶어 두세요'}</b></div>
         <div class="kv"><span>대박 시간</span><b>${f.best.time}</b></div>
       </div>
       <p class="hint" style="text-align:center">오늘 하루만 열려 있어요. 내일 체크를 마치면 다시 열려요.</p>`);
+    const jh = $('#jaeAmuletHost');
+    if (jh) { jh.innerHTML = ''; const cl = buildAmuletClone('J'); jh.appendChild(cl); paintAmulet(cl, money, 'J'); }
     renderHome();
   };
   const already = state.data.unlocks && state.data.unlocks.jae === kstYmd();
@@ -1218,15 +1486,17 @@ function uniqTrades(list) {
 function radarMiniHTML(d, status) {
   const c = d.competitors || {}, tr = d.trades || {}, ind = d.industry || {};
   const primary = ind.primary || (ind.complexes && ind.complexes[0]) || null;
-  const bizLabel = BIZ[state.profile.biz || 'food'].label;
+  const hasBiz = !!(state.profile.biz && BIZ[state.profile.biz]);
+  const bizLabel = hasBiz ? BIZ[state.profile.biz].label : '같은 업종';
   return `
     <div class="r-head"><span class="nm">우리 동네 장사 분위기</span></div>
     <div class="radar-hero">
-      <div class="rh-row"><span class="rh-k">우리 동네 ${esc(bizLabel)}</span><span class="rh-n hot">${c.dong ? fmtNum(c.dong.count) : '-'}</span><span class="rh-u">곳</span></div>
+      <div class="rh-row"><span class="rh-k">우리 동네 ${esc(bizLabel)}</span><span class="rh-n hot">${hasBiz && c.dong ? fmtNum(c.dong.count) : '-'}</span><span class="rh-u">${hasBiz ? '곳' : ''}</span></div>
       <div class="rh-row"><span class="rh-k">${tr.month ? ymLabel(tr.month) : '최근'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
       <div class="rh-row" style="border-bottom:0"><span class="rh-k">근처 산단 가동률</span><span class="rh-n">${primary && primary.opRate != null ? primary.opRate : '-'}</span><span class="rh-u">%</span></div>
     </div>
-    ${status === 'live' ? '' : '<p class="r-src">지금은 예시 숫자로 보여 드려요. 동네 실데이터를 연결하면 바뀌어요.</p>'}
+    ${hasBiz ? '' : '<p class="r-src">업종을 한 번 고르면 같은 업종 가게 수까지 맞춰 드려요.</p>'}
+    ${status === 'live' || !hasBiz ? '' : '<p class="r-src">지금은 예시 숫자로 보여 드려요. 동네 실데이터를 연결하면 바뀌어요.</p>'}
     <button class="btn-ghost" id="radarMiniGo" type="button" style="margin-top:16px">동네 레이더 더 보기</button>`;
 }
 function renderRadarMini() {
@@ -1235,10 +1505,10 @@ function renderRadarMini() {
   const reg = state.profile.region || {};
   if (!reg.sigungu && !reg.dong) {
     el.innerHTML = `<div class="r-head"><span class="nm">우리 동네 장사 분위기</span></div>
-      <p class="r-sub" style="margin-top:12px">동네를 한 번 확인하면 같은 업종 가게 수, 상가 거래, 근처 산단까지 보여 드려요.</p>
-      <button class="btn-ghost" id="radarMiniSetup" type="button" style="margin-top:16px">동네 확인하기</button>`;
+      <p class="r-sub" style="margin-top:12px">동네만 넣으면 같은 업종 가게 수, 상가 거래, 근처 산단까지 보여 드려요. 생일은 필요 없습니다.</p>
+      <button class="btn-ghost" id="radarMiniSetup" type="button" style="margin-top:16px">동네만 넣고 레이더 보기</button>`;
     const b = $('#radarMiniSetup');
-    if (b) b.addEventListener('click', () => { state.setup.returnTo = 'my'; showScreen('setup'); });
+    if (b) b.addEventListener('click', () => showScreen('radar'));
     return;
   }
   el.innerHTML = `<div class="r-head"><span class="nm">우리 동네 장사 분위기</span></div>
@@ -1265,6 +1535,7 @@ function requiredTip(bizKey, d) {
   const c = d.competitors || {}, tr = d.trades || {}, ind = d.industry || {};
   const primary = ind.primary || (ind.complexes && ind.complexes[0]);
   const tips = {
+    common: '우리 동네 손님 흐름을 먼저 보세요. 같은 업종 가게 수와 상가 거래는 업종을 한 번 고르면 더 정확해집니다.',
     food: '점심 회전이 핵심입니다. 인근 산단·오피스 점심 수요를 보고 11시 20분 전 세팅을 마치세요.',
     cafe: '테이크아웃 동선과 시즌 음료가 객단가를 가릅니다. 단체 주문은 거래처·산단 쪽에서 먼저 나옵니다.',
     retail: '경쟁점이 많은 구간은 가격보다 진열·구성이 이깁니다. 입구 진열 한 곳만 바꿔 보세요.',
@@ -1296,23 +1567,19 @@ function accHTML(id, title, summary, body) {
 function renderRadar() {
   const host = $('#radarBody');
   if (!host) return;
-  $('#radarSub').textContent = regionLabel();
   const reg = state.profile.region || {};
-  if (!reg.sigungu && !reg.dong) {
-    host.innerHTML = `
-      <div class="setup-intro">
-        <b>동네를 먼저 확인해 주세요</b>
-        <p>같은 업종 가게 수, 상가 거래, 근처 산단은 동네를 확인한 뒤에 보여 드려요.</p>
-        <button class="btn-primary" id="radarGoSetup" style="margin-top:14px">동네 확인하기</button>
-      </div>
-      <div class="r-card">
-        <div class="r-head"><span class="nm">무엇을 보여 드리나요</span></div>
-        <div class="r-line"><span>같은 업종 가게 수</span><b>상가정보</b></div>
-        <div class="r-line"><span>이번 달 상가 거래</span><b>실거래가</b></div>
-        <div class="r-line"><span>근처 산단 가동률</span><b>산업동향</b></div>
-      </div>`;
-    const b = $('#radarGoSetup');
-    if (b) b.addEventListener('click', () => { state.setup.returnTo = 'my'; showScreen('setup'); });
+  const ask = (!reg.sigungu && !reg.dong) || !!state.radar.edit;
+  $('#radarSub').textContent = ask ? '동네만 넣으면 열립니다' : regionLabel();
+  if (ask) {
+    host.innerHTML = radarAskHTML();
+    const save = $('#rd-save');
+    if (save) save.addEventListener('click', saveRegion);
+    const cancel = $('#rd-cancel');
+    if (cancel) cancel.addEventListener('click', () => { state.radar.edit = false; state.radar.draft = null; renderRadar(); });
+    ['rd-sigungu', 'rd-dong'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveRegion(); } });
+    });
     return;
   }
   host.innerHTML = `<div class="r-card"><div class="skeleton"></div><div class="skeleton" style="margin-top:10px;width:70%"></div></div>`;
@@ -1321,22 +1588,25 @@ function renderRadar() {
     const d = r.data || {};
     const c = d.competitors || {}, tr = d.trades || {}, ind = d.industry || {};
     const primary = ind.primary || (ind.complexes && ind.complexes[0]) || null;
-    const bizLabel = BIZ[state.profile.biz || 'food'].label;
+    const hasBiz = !!(state.profile.biz && BIZ[state.profile.biz]);
+    const bizLabel = hasBiz ? BIZ[state.profile.biz].label : '같은 업종';
     const statusLine = r.status === 'live'
       ? `공공데이터 기준 · 상가 ${esc(c.asOf ? ymLabel(c.asOf) : '-')} · 거래 ${esc(tr.month ? ymLabel(tr.month) : '-')} · 산단 ${esc(ind.month ? ymLabel(ind.month) : '-')}`
       : '지금은 예시 숫자로 보여 드려요. 공공데이터가 연결되면 사장님 동네 숫자로 바뀌어요.';
 
     const summary = `
       <div class="radar-hero">
-        <div class="rh-row"><span class="rh-k">같은 업종 ${esc(bizLabel)}</span><span class="rh-n hot">${c.dong ? fmtNum(c.dong.count) : '-'}</span><span class="rh-u">곳</span></div>
+        <div class="rh-row"><span class="rh-k">${hasBiz ? '같은 업종 ' + esc(bizLabel) : '같은 업종 가게'}</span><span class="rh-n hot">${hasBiz && c.dong ? fmtNum(c.dong.count) : '-'}</span><span class="rh-u">${hasBiz ? '곳' : ''}</span></div>
         <div class="rh-row"><span class="rh-k">${tr.month ? esc(ymLabel(tr.month)) : '최근'} 상가 거래</span><span class="rh-n">${tr.count != null ? fmtNum(tr.count) : '-'}</span><span class="rh-u">건</span></div>
         <div class="rh-row" style="border-bottom:0"><span class="rh-k">근처 산단 가동률</span><span class="rh-n">${primary && primary.opRate != null ? primary.opRate : '-'}</span><span class="rh-u">%</span></div>
       </div>
       <p class="r-src">${statusLine}</p>
-      <div class="r-tip r-tip-mini"><b>오늘 써먹을 한마디</b><br>${esc(requiredTip(state.profile.biz || 'food', d))}</div>`;
+      <div class="r-tip r-tip-mini"><b>오늘 써먹을 한마디</b><br>${esc(requiredTip(state.profile.biz || 'common', d))}${hasBiz ? '' : ' 오늘 탭에서 업종을 한 번 골라 주세요.'}</div>`;
 
     const compBody = `
-      <p class="r-sub">${c.dong
+      <p class="r-sub">${!hasBiz
+        ? '업종을 한 번 고르면 우리 동네 같은 업종 가게 수를 맞춰 드려요.'
+        : c.dong
         ? `우리 동네에 같은 ${esc(bizLabel)}${josa(bizLabel, '이/가')} <b>${fmtNum(c.dong.count)}곳</b> 있어요.`
         : '이 업종은 상가 데이터에 잘 안 잡혀요.'}</p>
       <div class="r-line"><span>${esc((c.signgu && c.signgu.name) || '시군구')} 전체</span><b>${c.signgu ? fmtNum(c.signgu.count) + '곳' : '-'}</b></div>
@@ -1376,7 +1646,7 @@ function renderRadar() {
     host.innerHTML = `
       ${summary}
       <div class="acc-list">
-        ${accHTML('comp', '같은 업종 가게', c.dong ? fmtNum(c.dong.count) + '곳' : '', compBody)}
+        ${accHTML('comp', '같은 업종 가게', hasBiz && c.dong ? fmtNum(c.dong.count) + '곳' : '', compBody)}
         ${accHTML('trade', '최근 상가 거래', tr.count != null ? fmtNum(tr.count) + '건' : '', tradeBody)}
         ${accHTML('ind', '근처 산단', primary && primary.opRate != null ? primary.opRate + '%' : '', indBody)}
         ${accHTML('deep', '더 깊이 보기', '심화 3종', deepBody)}
@@ -1486,8 +1756,8 @@ function renderAnalysis() {
     </div>
     <p class="hint" style="margin-top:12px">일간 <b style="color:#8A6A1F">${STEMS[chart.day.s].ch}(${STEMS[chart.day.s].kr}·${STEMS[chart.day.s].el})</b>${josa(STEMS[chart.day.s].el, '이/가')} 사장님의 중심 기운이에요. 아래 글자는 그 기운에서 본 십성입니다.</p>`
     : `<div class="card" style="border-color:#EFDFC0;background:#FFFDF7;margin-top:0">
-        <p>생일을 넣으면 사장님 사주와 십성까지 같이 봐 드려요. 지금은 오늘 일진과 업종 기운만 반영했어요.</p>
-        <button class="btn-ghost" data-go="my" style="margin-top:10px">생년월일 넣기</button>
+        <p>생일을 넣으면 사장님 사주와 십성까지 같이 봐 드려요. 지금은 오늘 일진과 업종 기운만 반영한 공통 장사운이에요.</p>
+        <button class="btn-ghost" type="button" data-birth-open style="margin-top:10px">내 생일로 맞춤 풀이 보기</button>
       </div>`;
 
   /* 오행 분포 — 사주 여섯~여덟 글자의 오행 개수 */
@@ -1519,6 +1789,10 @@ function renderAnalysis() {
   })();
 
   $('#anBody').innerHTML = `
+    ${chart ? '' : `<div class="guest-note">
+      <div class="gn-tx"><b>지금은 날짜·일진 기준 공통 장사운</b><span>사장님 사주로 본 점수는 생일을 넣어야 나옵니다.</span></div>
+      <button class="btn-mini" type="button" data-birth-open>생일 넣기</button>
+    </div>`}
     <div class="hero">
       <div class="big">${f.total}<small>점</small></div>
       <div class="cap">오늘의 장사운 · ${f.gzKr}일 · ${f.shinKr}일</div>
@@ -1542,7 +1816,7 @@ function renderAnalysis() {
       <div class="kv"><span>올해 · 이번 달</span><b>${STEMS[f.P.year.s].kr}${BRANCHES[f.P.year.b].kr}년 · ${STEMS[f.P.month.s].kr}${BRANCHES[f.P.month.b].kr}월</b></div>
       ${chart ? `<div class="kv"><span>일진이 내게</span><b>${f.ten} · ${TEN_GROUP[f.ten]}</b></div>` : ''}
       ${chart ? `<div class="kv"><span>천간 · 지지</span><b>${[f.stem.type ? '천간 ' + f.stem.type : '천간 무난', f.branch.type === 'same' ? '지지 같음' : f.branch.type ? '지지 ' + f.branch.type : '지지 무난'].join(' · ')}</b></div>` : ''}
-      <div class="kv"><span>업종 기운</span><b>${f.biz.label} · ${EL_KR[f.bizEl]}</b></div>
+      <div class="kv"><span>업종 기운</span><b>${f.bizEl ? `${f.biz.label} · ${EL_KR[f.bizEl]}` : '업종 공통 · 날짜·일진 기준'}</b></div>
       <p style="margin-top:10px">${esc(f.reading)}</p>
     </div>
 
@@ -1644,6 +1918,13 @@ function renderCalendar() {
   const nDae = data.filter(x => x.kind === 'daebak').length;
   const nCon = data.filter(x => x.kind === 'contract').length;
   const nRest = data.filter(x => x.kind === 'rest').length;
+  const note = $('#calNote');
+  if (note) {
+    note.innerHTML = state.profile.birth ? '' : `<div class="guest-note" style="margin-top:0">
+      <div class="gn-tx"><b>지금은 날짜·일진 기준 공통 길일</b><span>생일을 넣으면 사장님 사주 기준 길일로 바뀝니다.</span></div>
+      <button class="btn-mini" type="button" data-birth-open>생일 넣기</button>
+    </div>`;
+  }
   $('#calSummary').innerHTML = `
     <span><i class="dotm g"></i>대박일<b>${nDae}일</b></span>
     <span><i class="dotm c"></i>계약길일<b>${nCon}일</b></span>
@@ -1735,7 +2016,7 @@ function openCalendarWhy() {
 function renderMy() {
   const p = state.profile, f = state.fortune;
   const chart = f ? f.chart : myChart(p);
-  const bizLabel = p.biz ? BIZ[p.biz].label : '미선택';
+  const bizLabel = p.biz ? BIZ[p.biz].label : '업종 공통';
   $('#mySub').textContent = `${bizLabel}${p.birth ? ' · ' + p.birth + '생' : ''}`;
 
   const saju = chart ? `<div class="saju">
@@ -1743,7 +2024,8 @@ function renderMy() {
       ${pillarBoxHTML('日', chart.day, 'me', chart)}
       ${pillarBoxHTML('月', chart.month, '', chart)}
       ${pillarBoxHTML('年', chart.year, '', chart)}
-    </div>` : '<p class="hint" style="margin-top:0">생년월일을 넣으면 사주 네 기둥을 보여 드려요.</p>';
+    </div>` : `<p class="hint" style="margin-top:0">지금은 날짜·일진 기준 공통 장사운입니다. 생일을 넣으면 사주 네 기둥까지 보여 드려요.</p>
+    <button class="btn-ghost" type="button" data-birth-open>내 생일로 맞춤 풀이 보기</button>`;
 
   const last7 = (() => {
     const t = kstToday(); const rows = [];
@@ -1774,9 +2056,11 @@ function renderMy() {
       ${p.birthCal === 'lunar' && p.birth && p.birth !== p.birthRaw ? `<div class="kv"><span>양력 변환</span><b>${esc(p.birth)}</b></div>` : ''}
       <div class="kv"><span>태어난 시간</span><b>${p.time === 'unknown' || p.time === '' ? '모름' : (BRANCHES[Number(p.time)] ? BRANCHES[Number(p.time)].ch + '시 (' + BRANCHES[Number(p.time)].kr + '시)' : '-')}</b></div>
       <div class="kv"><span>성별</span><b>${p.gender === 'm' ? '남' : p.gender === 'f' ? '여' : '선택 안 함'}</b></div>
-      <div class="kv"><span>업종</span><b>${p.biz ? esc(BIZ[p.biz].label) : '미선택'}</b></div>
+      <div class="kv"><span>업종</span><b>${p.biz ? esc(BIZ[p.biz].label) : '업종 공통'}</b></div>
       <div class="kv"><span>가게 동네</span><b>${p.region.dong ? esc(regionLabel()) : '미설정'}</b></div>
-      <button class="btn-ghost" id="btnMyEdit" style="margin-top:12px">내 정보 수정하기</button>
+      <button class="btn-ghost" type="button" data-birth-open style="margin-top:12px">${p.birth ? '생일·태어난 시간 바꾸기' : '내 생일로 맞춤 풀이 보기'}</button>
+      <button class="btn-ghost" id="btnMyRegion" type="button" style="margin-top:10px">${p.region.dong ? '가게 동네 바꾸기' : '동네 넣고 레이더 보기'}</button>
+      <button class="birth-edit" id="btnMyEdit" type="button">가게 정보 한 번에 입력·수정</button>
     </div>
 
     <div class="card">
@@ -1803,6 +2087,12 @@ function renderMy() {
   if (edit) edit.addEventListener('click', () => {
     state.setup.returnTo = 'my';
     showScreen('setup');
+  });
+  const myRegion = $('#btnMyRegion');
+  if (myRegion) myRegion.addEventListener('click', () => {
+    state.radar.edit = true;
+    state.radar.draft = null;
+    showScreen('radar');
   });
   $('#mySaveAmulet').addEventListener('click', openShareSheet);
   $('#myReset').addEventListener('click', () => {
@@ -2001,12 +2291,160 @@ async function saveProfile() {
 /* 기존 호출 호환 */
 function applyProfile(p, msg) { saveProfile(); if (msg) toast(msg); }
 
+/* ---------- 점진적 입력 1: 생일만 받는 시트 (맞춤 풀이를 원할 때만) ---------- */
+function syncBirthLeap() {
+  const on = $('#bs-cal .seg-btn.on');
+  const row = $('#bs-leap-row');
+  if (row) row.hidden = !(on && on.dataset.cal === 'lunar');
+}
+function openBirthSheet() {
+  const p = state.profile;
+  openSheet('내 생일로 맞춤 풀이', `
+    <p class="hint" style="margin-top:0">생일을 넣으면 오늘 일진이 사장님 사주에 어떻게 닿는지까지 봐 드려요. 넣지 않아도 지금 부적은 그대로 볼 수 있어요.</p>
+    <div class="form-card" style="border-top:0;padding-top:8px">
+      <div class="field">
+        <label>생년월일</label>
+        <div class="seg" id="bs-cal" role="group" aria-label="양력 음력 선택">
+          <button type="button" class="seg-btn${p.birthCal === 'lunar' ? '' : ' on'}" data-cal="solar">양력</button>
+          <button type="button" class="seg-btn${p.birthCal === 'lunar' ? ' on' : ''}" data-cal="lunar">음력</button>
+        </div>
+        <input class="input" type="date" id="bs-birth" value="${esc(p.birthRaw || p.birth || '')}" min="1930-01-01" max="${kstYmd()}">
+        <label class="leap-row" id="bs-leap-row"${p.birthCal === 'lunar' ? '' : ' hidden'}>
+          <input type="checkbox" id="bs-leap"${p.birthLeap ? ' checked' : ''}> <span>윤달(음력)로 입력</span>
+        </label>
+      </div>
+      <div class="field">
+        <label>태어난 시간 <span class="opt">(모르면 그냥 두세요)</span></label>
+        <select class="input" id="bs-time">${timeOptionsHTML(p.time || 'unknown')}</select>
+      </div>
+      <div class="field">
+        <label>성별 <span class="opt">(안 넣어도 돼요)</span></label>
+        <div class="seg" id="bs-gender" role="group" aria-label="성별 선택">
+          <button type="button" class="seg-btn${p.gender === 'm' ? ' on' : ''}" data-gender="m">남</button>
+          <button type="button" class="seg-btn${p.gender === 'f' ? ' on' : ''}" data-gender="f">여</button>
+          <button type="button" class="seg-btn${p.gender ? '' : ' on'}" data-gender="">선택 안 함</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn-primary" id="bs-save" type="button">이 생일로 맞춤 풀이 보기</button>
+    <p class="hint" style="text-align:center">생일은 이 폰에만 저장되고, 공유 링크에는 담기지 않아요.</p>
+  `);
+  $$('#bs-cal .seg-btn').forEach(b => b.addEventListener('click', () => { setSeg('#bs-cal', 'cal', b.dataset.cal); syncBirthLeap(); }));
+  $$('#bs-gender .seg-btn').forEach(b => b.addEventListener('click', () => setSeg('#bs-gender', 'gender', b.dataset.gender)));
+  const save = $('#bs-save');
+  if (save) save.addEventListener('click', saveBirth);
+}
+function saveBirth() {
+  const raw = ($('#bs-birth') || {}).value || '';
+  const calBtn = $('#bs-cal .seg-btn.on');
+  const cal = calBtn ? calBtn.dataset.cal : 'solar';
+  const leap = !!($('#bs-leap') && $('#bs-leap').checked);
+  const solar = toSolarFromInput(raw, cal, leap);
+  if (!solar) { toast(cal === 'lunar' ? '음력 날짜를 확인해 주세요 (윤달 포함)' : '생년월일을 넣어 주세요'); return; }
+  const p = state.profile;
+  p.birth = solar;
+  p.birthRaw = raw;
+  p.birthCal = cal;
+  p.birthLeap = cal === 'lunar' ? leap : false;
+  p.time = ($('#bs-time') || {}).value || 'unknown';
+  const gBtn = $('#bs-gender .seg-btn.on');
+  p.gender = gBtn ? gBtn.dataset.gender : '';
+  saveState();
+  closeSheet();
+  refreshAll();
+  if (state.screen === 'intro' || state.screen === 'setup') { state.entered = true; showScreen('home'); }
+  track('birth_saved');
+  toast('생일을 넣었어요. 사장님 사주로 다시 봤어요');
+}
+
+/* ---------- 점진적 입력 2: 동네만 받는 레이더 폼 ---------- */
+function hasRegion() {
+  const r = state.profile.region || {};
+  return !!(r.sigungu || r.dong);
+}
+function radarAskHTML() {
+  const base = state.profile.region || {};
+  const draft = state.radar.draft || null;
+  const r = draft ? { ...base, ...draft } : base;
+  const edit = !!state.radar.edit;
+  return `
+    <div class="radar-ask">
+      <b>${edit ? '가게 동네 바꾸기' : '동네만 알려 주세요'}</b>
+      <p>같은 업종 가게 수, 이번 달 상가 거래, 근처 산단 가동률은 동네를 알아야 보여 드려요. 생일은 필요 없습니다.</p>
+      <div class="field" style="margin-top:16px">
+        <label>업종 <span class="opt">(한 번만 누르면 맞춰 드려요)</span></label>
+        <div class="biz-quick" id="rdBizQuick">${bizQuickHTML(state.profile.biz || null)}</div>
+      </div>
+      <div class="region-grid">
+        <select class="input" id="rd-sido" aria-label="시/도">${sidoOptionsHTML(r.sidoCd || '')}</select>
+        <input class="input" id="rd-sigungu" placeholder="시/군/구 (예: 천안시 동남구)" value="${esc(r.sigungu || '')}" autocomplete="off">
+        <input class="input" id="rd-dong" placeholder="동/읍/면 (예: 청당동)" value="${esc(r.dong || '')}" autocomplete="off">
+      </div>
+      <button class="btn-primary" id="rd-save" type="button">이 동네로 레이더 보기</button>
+      ${edit ? '<button class="btn-ghost" id="rd-cancel" type="button" style="margin-top:10px">바꾸지 않고 돌아가기</button>' : ''}
+      <p class="hint" id="rd-status">동네는 시/군/구까지만 확인에 쓰고, 서버에 저장하지 않아요.</p>
+    </div>
+    <div class="r-card">
+      <div class="r-head"><span class="nm">무엇을 보여 드리나요</span></div>
+      <div class="r-line"><span>같은 업종 가게 수</span><b>상가정보</b></div>
+      <div class="r-line"><span>이번 달 상가 거래</span><b>실거래가</b></div>
+      <div class="r-line"><span>근처 산단 가동률</span><b>산업동향</b></div>
+    </div>`;
+}
+async function saveRegion() {
+  const sidoSel = $('#rd-sido');
+  const sidoCd = sidoSel ? sidoSel.value : '';
+  const sidoNm = sidoCd ? ((SIDO.filter(s => s.cd === sidoCd)[0] || {}).nm || '') : '';
+  const sigungu = (($('#rd-sigungu') || {}).value || '').trim();
+  const dong = (($('#rd-dong') || {}).value || '').trim();
+  const st = $('#rd-status');
+  if (!sigungu) {
+    if (st) st.innerHTML = '<span class="rd-err">시/군/구를 먼저 넣어 주세요.</span>';
+    toast('시/군/구를 먼저 넣어 주세요');
+    return;
+  }
+  const btn = $('#rd-save');
+  if (btn) btn.disabled = true;
+  if (st) st.textContent = '동네 확인 중… (법정동은 최대 10초)';
+  let region = {
+    sido: sidoNm, sidoCd, sigungu, dong,
+    signguCd: '', adongCd: '', signguNm: '', adongNm: '', resolved: false, note: ''
+  };
+  try {
+    if (API && API.configured) {
+      const res = await API.region({ sido: sidoNm, sigungu, dong });
+      const d = (res && res.data) || {};
+      if (d.resolved && d.matched) {
+        region = {
+          sido: sidoNm, sidoCd, sigungu, dong,
+          signguCd: d.matched.signguCd || '', adongCd: d.matched.adongCd || '',
+          signguNm: d.matched.signguNm || sigungu, adongNm: d.matched.adongNm || '',
+          resolved: true, note: ''
+        };
+      } else {
+        region.note = d.note || '동네를 확인하지 못했어요. 시/군/구까지만 저장하고 예시로 보여 드려요.';
+      }
+    }
+  } catch (e) {
+    region.note = '동네 확인이 지연되고 있어요. 시/군/구까지 저장하고 예시로 보여 드려요.';
+  }
+  state.profile.region = region;
+  state.radar = { status: 'idle', data: null, detail: {}, loading: false, open: {}, edit: false };
+  saveState();
+  refreshAll();
+  renderRadar();
+  track('region_saved');
+  toast(region.resolved ? '동네 레이더를 열었어요' : '저장했어요. 지금은 예시 숫자로 보여 드려요');
+}
+
 /* ---------- 화면 전환 ---------- */
 function showScreen(name) {
   state.screen = name;
+  if (name === 'home') state.entered = true;
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + name));
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.screen === name));
-  const showTabs = state.entered && profileComplete() && name !== 'setup' && name !== 'intro' && name !== 'shared';
+  /* B5: 생일·동네를 넣지 않아도 부적 화면은 탭과 함께 열린다 */
+  const showTabs = state.entered && ['home', 'calendar', 'radar', 'planner', 'my'].indexOf(name) >= 0;
   $('#tabbar').classList.toggle('show', showTabs);
   if (name === 'home') renderHome();
   if (name === 'analysis') renderAnalysis();
@@ -2196,12 +2634,14 @@ function renderPlanner() {
    ========================================================= */
 function shareUrl(f) {
   const base = location.origin + location.pathname;
+  const band = f.band || bandOf(f.total);
+  const av = amuletFor({ date: f.date, bizKey: f.bizKey || null, band });
   const q = new URLSearchParams({
-    d: ymd(f.date), b: f.bizKey,
+    d: ymd(f.date), b: f.bizKey || '',
     t: String(f.total), m: String(f.jae), c: String(f.son), g: String(f.seong),
-    v: '1'
+    v: '1', a: av.id
   });
-  const bi = BAND[f.band || bandOf(f.total)].lines.indexOf(f.headline);
+  const bi = BAND[band].lines.indexOf(f.headline);
   if (bi >= 0) q.set('h', String(bi));
   return base + '?' + q.toString();
 }
@@ -2405,8 +2845,8 @@ function openShareSheet() {
     <p class="hint" style="text-align:center;margin-top:12px">보내는 링크에는 날짜·업종·점수만 담깁니다.<br>생년월일은 링크에 담기지 않습니다.</p>
   `);
   const host = $('#shareAmuletHost');
+  /* 복제본은 지금 화면의 부적(그날의 큰 글씨·색)을 그대로 가져간다 */
   if (host) { host.innerHTML = ''; host.appendChild(buildAmuletClone('S')); }
-  setAmuletSeal(f.seal, 'S');
   $('#sheetShare').addEventListener('click', shareCard);
   $('#sheetPng').addEventListener('click', exportPng);
   $('#sheetCopy').addEventListener('click', () => copyText(kakaoText(f), '카톡에 붙여 넣을 문구를 복사했어요'));
@@ -2426,7 +2866,7 @@ function buildAmuletClone(suffix, newId) {
       const el = clone.querySelector('[id="' + id + '"]');
       if (el) { el.id = id + suffix; map[id] = id + suffix; }
     });
-    ['amuletSealA', 'amuletSealB'].forEach(id => {
+    ['amuletSealA', 'amuletSealB', 'amuletT1', 'amuletT2', 'amuletSubA', 'amuletSubB'].forEach(id => {
       const el = clone.querySelector('[id="' + id + '"]');
       if (el) el.id = id + suffix;
     });
@@ -2450,8 +2890,9 @@ function buildAmuletClone(suffix, newId) {
 function parseShare() {
   let p;
   try { p = new URLSearchParams(location.search); } catch (e) { return null; }
-  const d = p.get('d'), b = p.get('b');
-  if (!d || !b || !BIZ[b]) return null;
+  const d = p.get('d'), b = p.get('b') || '';
+  if (!d) return null;
+  if (b && !BIZ[b]) return null;   /* 업종을 고르지 않은 공통 부적 링크는 b가 비어 있다 */
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
   const num = k => {
     const raw = p.get(k);
@@ -2465,23 +2906,24 @@ function parseShare() {
   if (isNaN(date.getTime())) return null;
   const h = Number(p.get('h'));
   return {
-    date, biz: b, total: t,
+    date, biz: b || 'common', total: t,
     jae: num('m') != null ? num('m') : t,
     son: num('c') != null ? num('c') : t,
     seong: num('g') != null ? num('g') : t,
-    h: Number.isFinite(h) ? h : -1
+    h: Number.isFinite(h) ? h : -1,
+    variant: p.get('a') || ''
   };
 }
 function renderShared(s) {
   state.shared = s;
-  const biz = BIZ[s.biz];
+  const biz = bizOf(s.biz);
   const band = bandOf(s.total);
   const B = BAND[band];
   const today = kstToday();
   const isToday = ymd(today) === ymd(s.date);
   const rng = mulberry32(hash32('shared|' + s.biz + '|' + ymd(s.date) + '|' + s.total));
 
-  $('#sharedFrom').textContent = `${biz.label} 사장님이 보낸 부적`;
+  $('#sharedFrom').textContent = (s.biz && BIZ[s.biz]) ? `${biz.label} 사장님이 보낸 부적` : '사장님이 보낸 부적';
   $('#sharedTitle').textContent = isToday
     ? '오늘의 사업운 부적이 도착했어요'
     : `${dstr(s.date)}에 뽑은 부적이 도착했어요`;
@@ -2491,20 +2933,24 @@ function renderShared(s) {
   $('#sharedAmuletSvg') && $('#sharedAmuletSvg').remove();
   const stage = $('#sharedAmuletStage');
   if (stage) { stage.innerHTML = ''; stage.appendChild(buildAmuletClone('X', 'sharedAmuletSvg')); }
-  setAmuletSeal(B.seal, 'X');
+  const sv = amuletById(s.variant) || amuletFor({ date: s.date, bizKey: s.biz, band });
+  paintAmulet($('#sharedAmuletSvg'), sv, 'X');
   $('#sharedRibbon').innerHTML = `<span>${esc(biz.label)}</span><span>${dateLabel(s.date)}</span><span class="seal">${esc(B.label)}</span>`;
   $('#sharedScores').innerHTML = scoreCardsHTML({ total: s.total, jae: s.jae, son: s.son });
   $('#sharedLine').textContent = (s.h >= 0 && B.lines[s.h]) ? B.lines[s.h] : pick(rng, B.lines);
   const seal = $('#sharedSeal'); if (seal) seal.textContent = B.label === '휴식' ? '休' : B.label === '평' ? '平' : '吉';
-  $('#btnSharedStart').textContent = state.profile.biz ? '내 부적 보러 가기' : '나도 내 부적 받기';
-  $('#btnSharedCopy').addEventListener('click', () => copyText(shareUrl({
+  $('#btnSharedStart').textContent = '내 오늘 부적 보러 가기';
+  $('#btnSharedCopy').onclick = () => copyText(shareUrl({
     date: s.date, bizKey: s.biz, total: s.total, jae: s.jae, son: s.son, seong: s.seong, biz
-  }), '부적 링크를 복사했어요'));
-  $('#btnSharedStart').addEventListener('click', () => {
-    if (profileComplete()) { state.entered = true; showScreen('home'); return; }
-    state.profile.biz = s.biz;
-    showScreen('setup');
-  });
+  }), '부적 링크를 복사했어요');
+  $('#btnSharedStart').onclick = () => {
+    /* B5: 받은 부적에서도 입력 폼이 아니라 바로 내 오늘 부적을 연다 */
+    if (!state.profile.biz && BIZ[s.biz]) state.profile.biz = s.biz;
+    state.entered = true;
+    saveState();
+    refreshAll();
+    showScreen('home');
+  };
   track('share_landing');
   showScreen('shared');
 }
@@ -2513,9 +2959,29 @@ function renderShared(s) {
    10. 이벤트 연결
    ========================================================= */
 function bindEvents() {
-  /* 첫 화면 */
+  /* 첫 화면 — 입력 폼 없이 바로 오늘 부적을 연다 */
   const btnIntro = $('#btnIntroStart');
-  if (btnIntro) btnIntro.addEventListener('click', () => { track('setup_start'); showScreen('setup'); });
+  if (btnIntro) btnIntro.addEventListener('click', () => {
+    state.entered = true;
+    state.fortune = computeFortune(state.profile, kstToday());
+    refreshAll();
+    showScreen('home');
+    track('guest_home_open');
+  });
+  const btnIntroBirth = $('#btnIntroBirth');
+  if (btnIntroBirth) btnIntroBirth.addEventListener('click', openBirthSheet);
+
+  /* 업종 한 번 · 생일 넣기 · 받은 부적 — 화면을 다시 그려도 살아 있게 문서 위임 */
+  document.addEventListener('click', e => {
+    const bizBtn = e.target.closest('.biz-quick [data-biz]');
+    if (bizBtn) { selectBiz(bizBtn.dataset.biz); return; }
+    const birthBtn = e.target.closest('[data-birth-open]');
+    if (birthBtn) { openBirthSheet(); return; }
+    const openShared = e.target.closest('#btnOpenShared');
+    if (openShared && state.shared) { renderShared(state.shared); return; }
+    const dismiss = e.target.closest('#sbDismiss');
+    if (dismiss) { state.sharedDismissed = true; renderShareBanner(); return; }
+  });
 
   /* 정보 입력 */
   const obBiz = $('#ob-biz');
@@ -2659,23 +3125,34 @@ function init() {
 
   bindEvents();
   fillSetup();
+  /* 화면을 열기 전에 오늘 부적을 미리 칠해 둔다 (첫 화면 미리보기·홈 모두 같은 날 카드) */
+  state.fortune = computeFortune(state.profile, t);
+  applyAmuletLook(state.fortune);
+  paintIntroAmulet();
 
+  /* B5: 카톡 공유 링크·?share=1·?ref= 로 와도 폼이 아니라 오늘 부적을 바로 연다 */
   const shared = parseShare();
+  let shareMark = false, ref = null;
+  try {
+    const p = new URLSearchParams(location.search);
+    shareMark = p.has('share') || p.has('ref') || p.has('d');
+    ref = p.get('ref');
+  } catch (e) { /* 무시 */ }
   if (shared) {
-    if (profileComplete()) {
-      state.entered = true;
-      state.fortune = computeFortune(state.profile, t);
-    }
-    renderShared(shared);
-  } else if (profileComplete()) {
+    state.shared = shared;
+    if (!state.profile.biz && BIZ[shared.biz]) { state.profile.biz = shared.biz; saveState(); }
+  } else if (ref && BIZ[ref] && !state.profile.biz) {
+    state.profile.biz = ref;
+    saveState();
+  }
+
+  const hasAny = profileComplete() || !!state.profile.biz || !!state.profile.birth || !!shared || shareMark;
+  if (hasAny) {
     state.entered = true;
     state.fortune = computeFortune(state.profile, t);
-    renderHome(); renderAnalysis(); renderMy(); renderCalendar();
+    refreshAll();
     showScreen('home');
-    track('fortune_open');
-  } else if (state.profile.biz || state.profile.birth) {
-    /* B1에서 넘어온 사장님: 남은 정보(동네·성별)만 받는다 */
-    showScreen('setup');
+    track(shared ? 'share_home_open' : (state.profile.birth ? 'fortune_open' : 'guest_home_open'));
   } else {
     showScreen('intro');
     track('intro_view');
