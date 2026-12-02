@@ -1,0 +1,11 @@
+# 의존성·로컬 산출물
+node_modules/
+.wrangler/
+.dev.vars
+*.log
+
+# 인증키·비밀값은 절대 커밋하지 않는다
+.env
+.env.*
+!.env.example
+*.key

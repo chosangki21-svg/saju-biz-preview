@@ -40,6 +40,89 @@ const dstr = d => `${d.getMonth() + 1}월 ${d.getDate()}일(${DOW[d.getDay()]})`
 const dateLabel = d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* =========================================================
+   1-B. B2 공통 상수 · 음력 변환 · 설정
+   ========================================================= */
+const CFG = window.JANGSAWUN_CONFIG || {};
+const API = window.JangsaApi || null;
+
+/* 12직성 — 쉬운 말 설명 */
+const SHIN_DESC = {
+  建: '새로 시작하기보다 세우고 준비하는 날',
+  除: '묵은것을 정리하고 훑어내기 좋은 날',
+  滿: '채우고 더하는 날 — 과해지지 않게',
+  平: '평온하게 흘러가는 날, 무리하지 않기',
+  定: '약속·계약을 굳히기 좋은 날',
+  執: '붙잡고 마무리하는 날',
+  破: '깨지는 날 — 계약·서명은 피하기',
+  危: '조심조심, 확인이 필요한 날',
+  成: '이루고 마무리하는 날 — 결실',
+  收: '거둔 것을 챙기는 날',
+  開: '열고 시작하기 좋은 날',
+  閉: '닫고 정리하는 날 — 새 일은 다음에'
+};
+
+const SIDO = [
+  { cd: '11', nm: '서울특별시' }, { cd: '26', nm: '부산광역시' }, { cd: '27', nm: '대구광역시' },
+  { cd: '28', nm: '인천광역시' }, { cd: '29', nm: '광주광역시' }, { cd: '30', nm: '대전광역시' },
+  { cd: '31', nm: '울산광역시' }, { cd: '36', nm: '세종특별자치시' }, { cd: '41', nm: '경기도' },
+  { cd: '51', nm: '강원특별자치도' }, { cd: '43', nm: '충청북도' }, { cd: '44', nm: '충청남도' },
+  { cd: '45', nm: '전북특별자치도' }, { cd: '46', nm: '전라남도' }, { cd: '47', nm: '경북특별자치도' },
+  { cd: '48', nm: '경상남도' }, { cd: '50', nm: '제주특별자치도' }
+];
+
+/* 음력 → 양력 변환 테이블 (1930~2029, 한국천문연구원 음양력 기준으로 생성)
+   연도당 5자리 hex: [0] 윤달월(0이면 없음) [1..3] 월별 30일 비트 [4] 윤달 30일 여부 */
+const LUNAR = {
+  start: 1930, end: 2029, base: '1930-01-30',
+  t: '66a60052700a570595610ada006d4037511074907b1310a930052b0651b1096d00b6a04da410ba400b4902d4b00a9507aab0052d00aad05aaa10db200da403ea110d4a08d9500a96005560657500ad5006d20475500ea500e4a0364e00a9b07ad60056a00b5905bb2007520072504b2b00a4b089ab002ad0056b065a910da900d9204d9500d250ae4d00a56002b606aed006d400da905ed200e9200d260352e00a57089b600b5a006d405769007490069304a970052b00a5b02aae0036a07dd500ba400b4905d5300a950052d0352d10aad09baa005d200da505eaa00d4a00a9504a9d0055600ab502ad6006d20676500ea500e4a0565600c9b0'
+};
+function lunarRow(y) {
+  if (!Number.isFinite(y) || y < LUNAR.start || y > LUNAR.end) return null;
+  const i = (y - LUNAR.start) * 5;
+  if (i + 5 > LUNAR.t.length) return null;
+  return {
+    leap: parseInt(LUNAR.t.charAt(i), 16),
+    bits: parseInt(LUNAR.t.substring(i + 1, i + 4), 16),
+    leapBig: parseInt(LUNAR.t.charAt(i + 4), 16) ? 30 : 29
+  };
+}
+function lunarLeapMonth(y) { const r = lunarRow(y); return r ? r.leap : 0; }
+function lunarToSolar(y, m, d, leap) {
+  const row = lunarRow(y);
+  if (!row) return null;
+  if (!(m >= 1 && m <= 12)) return null;
+  if (leap && row.leap !== m) return null;
+  const maxD = leap ? row.leapBig : ((row.bits >> (m - 1)) & 1 ? 30 : 29);
+  if (!(d >= 1 && d <= 30)) return null;
+  if (d > maxD) return null;
+  let days = 0;
+  for (let yy = LUNAR.start; yy < y; yy++) {
+    const r = lunarRow(yy);
+    let n = 0;
+    for (let k = 0; k < 12; k++) n += (r.bits >> k) & 1 ? 30 : 29;
+    if (r.leap) n += r.leapBig;
+    days += n;
+  }
+  for (let mm = 1; mm < m; mm++) days += (row.bits >> (mm - 1)) & 1 ? 30 : 29;
+  if (leap) days += (row.bits >> (m - 1)) & 1 ? 30 : 29;
+  const base = new Date(LUNAR.base + 'T00:00:00');
+  const out = new Date(base.getFullYear(), base.getMonth(), base.getDate() + days + d - 1);
+  return out;
+}
+function isoOf(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+
+/* 제휴 링크 — 딥링크가 설정되면 그대로, 없으면 쿠팡 검색으로 연결(제휴 표시) */
+function affilLink(id) {
+  const A = (CFG.affiliate || {});
+  const item = (A.items || {})[id];
+  if (item && item.url) return { url: item.url, title: item.title, tracked: true };
+  if (!item) return null;
+  const base = (A.coupang && A.coupang.searchBase) || 'https://www.coupang.com/np/search?q=';
+  return { url: base + encodeURIComponent(item.q || item.title), title: item.title, tracked: false };
+}
+
+
 /* 한국시간(UTC+9) 기준 오늘 */
 function kstParts(now) {
   const base = now || new Date();
@@ -624,42 +707,91 @@ function todayCheck(profile, d) {
 /* =========================================================
    6. 상태 · 저장
    ========================================================= */
-const STORE_KEY = 'sajangnim-jangsawun-b1';
-const DEFAULT_PROFILE = { birth: '', time: 'unknown', biz: null };
+const STORE_KEY = 'sajangnim-jangsawun-b2';
+const LEGACY_KEY = 'sajangnim-jangsawun-b1';
+const DEFAULT_REGION = {
+  sido: '', sidoCd: '', sigungu: '', dong: '',
+  signguCd: '', adongCd: '', signguNm: '', adongNm: '', resolved: false, note: ''
+};
+const DEFAULT_PROFILE = {
+  birth: '',            /* 양력 기준 ISO (사주 계산에 쓰는 값) */
+  birthRaw: '',         /* 사용자가 넣은 날짜 (음력일 수 있음) */
+  birthCal: 'solar',    /* solar | lunar */
+  birthLeap: false,
+  time: 'unknown',
+  gender: '',           /* m | f | '' */
+  biz: null,
+  region: { ...DEFAULT_REGION }
+};
 
 const state = {
-  profile: { ...DEFAULT_PROFILE },
-  data: { v: 1, checks: {}, lastCheckId: null, visits: 0, firstSeen: null, events: {}, plannerAsk: false },
+  profile: { ...DEFAULT_PROFILE, region: { ...DEFAULT_REGION } },
+  data: { v: 2, checks: {}, lastCheckId: null, visits: 0, firstSeen: null, events: {}, planner: {}, unlocks: {}, proAsk: false },
   fortune: null,
-  screen: 'onboarding',
+  screen: 'intro',
   entered: false,
   calY: 0, calM: 0, selDay: null,
   dateKey: null,
-  shared: null
+  shared: null,
+  radar: { status: 'idle', data: null, detail: {}, loading: false },
+  setup: { regionMsg: '', checking: false }
 };
+
+function cleanRegion(r) {
+  const o = { ...DEFAULT_REGION };
+  if (r && typeof r === 'object') {
+    ['sido', 'sidoCd', 'sigungu', 'dong', 'signguCd', 'adongCd', 'signguNm', 'adongNm'].forEach(k => {
+      if (typeof r[k] === 'string') o[k] = r[k].slice(0, 40);
+    });
+    o.resolved = !!r.resolved;
+    o.note = typeof r.note === 'string' ? r.note.slice(0, 120) : '';
+  }
+  return o;
+}
+function cleanProfile(p) {
+  const o = { ...DEFAULT_PROFILE, region: { ...DEFAULT_REGION } };
+  if (!p || typeof p !== 'object') return o;
+  const iso = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? v : '';
+  o.birth = iso(p.birth);
+  o.birthRaw = iso(p.birthRaw) || o.birth;
+  o.birthCal = p.birthCal === 'lunar' ? 'lunar' : 'solar';
+  o.birthLeap = !!p.birthLeap;
+  o.time = p.time != null ? String(p.time) : 'unknown';
+  o.gender = (p.gender === 'm' || p.gender === 'f') ? p.gender : '';
+  o.biz = (p.biz && BIZ[p.biz]) ? p.biz : null;
+  o.region = cleanRegion(p.region);
+  return o;
+}
+function profileComplete() {
+  const p = state.profile;
+  return !!(p.birth && p.biz && p.region && p.region.dong);
+}
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORE_KEY);
+    let raw = localStorage.getItem(STORE_KEY);
+    let legacy = false;
+    if (!raw) { raw = localStorage.getItem(LEGACY_KEY); legacy = !!raw; }
     if (!raw) return;
     const d = JSON.parse(raw);
     if (!d || typeof d !== 'object') return;
-    if (d.profile && typeof d.profile === 'object') {
-      state.profile = {
-        birth: typeof d.profile.birth === 'string' ? d.profile.birth : '',
-        time: d.profile.time != null ? String(d.profile.time) : 'unknown',
-        biz: d.profile.biz && BIZ[d.profile.biz] ? d.profile.biz : null
-      };
+    if (legacy) {
+      /* B1 → B2: 업종·생년월일·체크 기록만 이어 받고 동네는 나중에 받는다 */
+      state.profile = cleanProfile({ birth: d.profile && d.profile.birth, birthRaw: d.profile && d.profile.birth, time: d.profile && d.profile.time, biz: d.profile && d.profile.biz });
+    } else if (d.profile) {
+      state.profile = cleanProfile(d.profile);
     }
     if (d.data && typeof d.data === 'object') {
       state.data = {
-        v: 1,
+        v: 2,
         checks: d.data.checks && typeof d.data.checks === 'object' ? d.data.checks : {},
         lastCheckId: d.data.lastCheckId || null,
         visits: Number(d.data.visits) || 0,
         firstSeen: d.data.firstSeen || null,
         events: d.data.events && typeof d.data.events === 'object' ? d.data.events : {},
-        plannerAsk: !!d.data.plannerAsk
+        planner: d.data.planner && typeof d.data.planner === 'object' ? d.data.planner : {},
+        unlocks: d.data.unlocks && typeof d.data.unlocks === 'object' ? d.data.unlocks : {},
+        proAsk: !!(d.data.proAsk || d.data.plannerAsk)
       };
     }
   } catch (e) { /* 저장이 막혀도 이번 방문은 그대로 동작 */ }
@@ -669,7 +801,7 @@ function saveState() {
     /* 체크 기록은 최근 60일만 남긴다 */
     const keys = Object.keys(state.data.checks).sort();
     if (keys.length > 60) keys.slice(0, keys.length - 60).forEach(k => delete state.data.checks[k]);
-    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, profile: state.profile, data: state.data }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, profile: state.profile, data: state.data }));
   } catch (e) { /* 무시 */ }
 }
 const trackedOnce = {};
@@ -773,6 +905,7 @@ function scoreCardsHTML(f) {
 
 /* ---------- 홈 ---------- */
 function renderHome() {
+  if (!state.fortune) state.fortune = computeFortune(state.profile, kstToday());
   const f = state.fortune;
   const profile = state.profile;
   const biz = BIZ[f.bizKey];
@@ -789,12 +922,14 @@ function renderHome() {
 
   /* 오늘의 가게 체크 */
   const ck = todayCheck(profile, kstToday());
+  const affs = checkAffiliates(f.bizKey);
+  const done = ck.done;
   $('#checkCard').innerHTML = `
     <div class="check-top">
       <span class="nm">오늘의 가게 체크</span>
       <span class="cnt">${biz.label} · 1가지</span>
     </div>
-    <button class="check-row${ck.done ? ' done' : ''}" id="checkRow" role="checkbox" aria-checked="${ck.done}">
+    <button class="check-row${done ? ' done' : ''}" id="checkRow" role="checkbox" aria-checked="${done}">
       <span class="check-box" aria-hidden="true">
         <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.7 9.4 17l9-10"/></svg>
       </span>
@@ -804,9 +939,24 @@ function renderHome() {
       <span>이번 주 <b>${weekDoneCount()}번</b> 완료</span><i class="dot"></i>
       <span>연속 <b>${streakDays()}일</b></span><i class="dot"></i>
       <span>누적 <b>${totalDoneCount()}일</b></span>
-    </div>`;
+    </div>
+    ${affs.length ? `<div class="affil">
+      <span class="ttl">이 체크에 필요한 준비물 · 제휴</span>
+      <div class="affil-chips">
+        ${affs.map(a => `<a class="affil-chip" href="${esc(a.url)}" target="_blank" rel="sponsored noopener noreferrer" data-affil="${esc(a.id)}">${esc(a.title)}<em>제휴</em></a>`).join('')}
+      </div>
+    </div>` : ''}
+    ${done ? rewardHTML(f) : `<p class="hint" style="margin-top:9px">체크를 마치면 <b>내일 운세 미리보기</b>와 <b>금전운 부적</b>이 열립니다.</p>`}`;
+
   const row = $('#checkRow');
   if (row) row.addEventListener('click', () => toggleCheck(ck));
+  $$('#checkCard [data-affil]').forEach(a => a.addEventListener('click', () => track('affiliate_click')));
+  const rwT = $('#rwTomorrow');
+  if (rwT) rwT.addEventListener('click', openTomorrowSheet);
+  const rwJ = $('#rwJae');
+  if (rwJ) rwJ.addEventListener('click', openJaeAmulet);
+
+  renderRadarMini();
 
   /* 업종 맞춤 해석 · 주의 · 추천 행동 */
   $('#trio').innerHTML = `
@@ -848,6 +998,414 @@ function toggleCheck(ck) {
   if (next) track('task_completed');
   renderHome();
   toast(next ? '오늘의 가게 체크를 마쳤습니다' : '체크를 취소했습니다');
+}
+
+/* ---------- 보상 · 제휴 · 동네 레이더 ---------- */
+const CHECK_AFFIL = {
+  food: ['food-hygiene', 'food-wrap'], cafe: ['cafe-cup', 'cafe-bean'],
+  retail: ['retail-label', 'retail-rack'], factory: ['factory-safety', 'factory-log'],
+  beauty: ['beauty-towel', 'beauty-tool'], online: ['online-pack', 'online-label']
+};
+function checkAffiliates(bizKey) {
+  return (CHECK_AFFIL[bizKey] || []).map(id => {
+    const a = affilLink(id);
+    return a ? { id, ...a } : null;
+  }).filter(Boolean);
+}
+function rewardHTML(f) {
+  const tm = new Date(kstToday().getFullYear(), kstToday().getMonth(), kstToday().getDate() + 1);
+  const tf = computeFortune(state.profile, tm);
+  const jaeOpen = state.data.unlocks && state.data.unlocks.jae === kstYmd();
+  return `
+    <div class="reward">
+      <div class="reward-head">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.7 9.4 17l9-10"/></svg>
+        오늘 체크 완료 — 보상이 열렸습니다
+      </div>
+      <div class="reward-grid">
+        <button class="reward-item" id="rwTomorrow" type="button">
+          <b>내일 운세 미리보기</b>
+          <span>${dstr(tm)} · ${tf.total}점 ${esc(tf.headline)}</span>
+          <span class="mini-tag">무료 · 체크 보상</span>
+        </button>
+        <button class="reward-item${jaeOpen ? '' : ' locked'}" id="rwJae" type="button">
+          <b>추가 금전운 부적</b>
+          <span>재물운 ${f.jae}점 · 오늘 쓸 돈의 방향</span>
+          <span class="mini-tag">${jaeOpen ? '오늘 열림' : '보상형 광고'}</span>
+        </button>
+      </div>
+    </div>`;
+}
+
+function openTomorrowSheet() {
+  const t = new Date(kstToday().getFullYear(), kstToday().getMonth(), kstToday().getDate() + 1);
+  const f = computeFortune(state.profile, t);
+  openSheet('내일 운세 미리보기', `
+    <div class="card" style="margin-top:2px;border-color:#EFE6D2;background:#FFFDF7">
+      <div class="card-title"><span class="nm">${dateLabel(t)}</span><span class="badge">${f.gz}日 · ${f.shin}(${f.shinKr})일</span></div>
+      <div class="r-big" style="margin-top:8px"><b>${f.total}</b><small>점 · ${f.bandLabel}</small></div>
+      <p style="margin-top:8px">${esc(f.headline)}</p>
+      <div class="slot" style="margin-top:10px"><span class="tag hot">대박</span><span class="t">${f.best.time}</span><span class="b">${f.best.label}</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="nm">내일 먼저 챙길 것</span></div>
+      <ul style="margin:0;padding:0;list-style:none">
+        ${f.actions.slice(0, 2).map((x, i) => `<li class="li"><span class="n">${i + 1}</span><span>${esc(x)}</span></li>`).join('')}
+      </ul>
+      <p class="hint">내일 아침에 오늘 부적과 바뀝니다. 체크를 마친 날에만 미리 보여 드립니다.</p>
+    </div>`);
+  track('tomorrow_preview');
+}
+
+function openJaeAmulet() {
+  const f = state.fortune;
+  if (!f) return;
+  const show = () => {
+    state.data.unlocks = state.data.unlocks || {};
+    state.data.unlocks.jae = kstYmd();
+    saveState();
+    openSheet('추가 금전운 부적', `
+      <div class="card" style="margin-top:2px;border-color:#EFDFC0;background:linear-gradient(180deg,#FFFDF8,#FDF6E7)">
+        <div class="card-title"><span class="nm">금전운 부적</span><span class="badge">${dateLabel(f.date)}</span></div>
+        <div class="r-big" style="margin-top:8px"><b>${f.jae}</b><small>점 · 재물운</small></div>
+        <p style="margin-top:8px">${esc(f.jaeLine)}</p>
+        <div class="kv"><span>오늘 쓸 돈</span><b>${f.jae >= 85 ? '씨앗에 쓰면 남습니다' : f.jae >= 76 ? '정해 둔 곳에만' : '오늘은 묶어 두세요'}</b></div>
+        <div class="kv"><span>대박 시간</span><b>${f.best.time}</b></div>
+      </div>
+      <p class="hint" style="text-align:center">오늘 하루 열려 있습니다. 내일 체크를 마치면 다시 열립니다.</p>`);
+    renderHome();
+  };
+  const already = state.data.unlocks && state.data.unlocks.jae === kstYmd();
+  if (already) { show(); return; }
+  showRewardedAd('광고 보고 금전운 부적 열기', show);
+}
+
+let adTimer = null;
+function showRewardedAd(title, onDone) {
+  const modal = $('#adModal');
+  if (!modal) { onDone(); return; }
+  const secs = Math.max(1, Number((CFG.ads && CFG.ads.rewarded && CFG.ads.rewarded.demoSeconds) || 3));
+  $('#adTitle').textContent = title || '광고 보고 열기';
+  const cnt = $('#adCount'), done = $('#adDone');
+  let left = secs;
+  done.disabled = true;
+  done.textContent = '열기';
+  cnt.textContent = '광고 확인 중... ' + left + '초';
+  modal.classList.add('open');
+  clearInterval(adTimer);
+  adTimer = setInterval(() => {
+    left--;
+    if (left <= 0) {
+      clearInterval(adTimer);
+      cnt.textContent = '광고 확인 완료';
+      done.disabled = false;
+    } else {
+      cnt.textContent = '광고 확인 중... ' + left + '초';
+    }
+  }, 1000);
+  const close = () => { clearInterval(adTimer); modal.classList.remove('open'); };
+  $('#adClose').onclick = close;
+  done.onclick = () => { close(); track('rewarded_ad_complete'); onDone(); };
+  track('rewarded_ad_open');
+}
+
+/* ---------- 레이더 데이터 ---------- */
+function fmtNum(n) {
+  if (n === null || n === undefined || n === '') return '-';
+  const v = Number(n);
+  return Number.isFinite(v) ? v.toLocaleString('ko-KR') : String(n);
+}
+function ymLabel(ym) {
+  if (!ym) return '-';
+  const s = String(ym);
+  if (/^\d{6}$/.test(s)) return `${s.slice(0, 4)}년 ${Number(s.slice(4, 6))}월`;
+  const m = s.match(/^(\d{4})-(\d{2})$/);
+  if (m) return `${m[1]}년 ${Number(m[2])}분기`;
+  return s;
+}
+function regionLabel() {
+  const r = state.profile.region || {};
+  if (r.resolved && r.signguNm) {
+    return `${r.sido ? r.sido + ' ' : ''}${r.signguNm}${r.dong ? ' · ' + r.dong + ' 일대' : ''}`;
+  }
+  if (r.dong) return `${r.sido ? r.sido + ' ' : ''}${r.sigungu} ${r.dong}`.replace(/\s+/g, ' ').trim();
+  return '동네 미설정';
+}
+function radarKey() {
+  const p = state.profile;
+  return [p.biz || '', p.region && p.region.signguCd, p.region && p.region.adongCd, p.region && p.region.dong].join('|');
+}
+function localDemo(biz) {
+  if (API && API.demoFor) return API.demoFor(biz);
+  return { ok: true, sample: true, asOf: '-', region: { label: regionLabel() }, competitors: null, trades: null, industry: null };
+}
+function loadRadar(force) {
+  const key = radarKey();
+  if (!force && state.radar.data && state.radar.key === key) return Promise.resolve(state.radar);
+  if (state.radar.loading && state.radar.promise) return state.radar.promise;
+  state.radar.loading = true;
+  const p = state.profile;
+  state.radar.promise = (async () => {
+    let res;
+    if (API) {
+      res = await API.radar({
+        signguCd: p.region.signguCd, adongCd: p.region.adongCd,
+        adongNm: p.region.adongNm || p.region.dong, signguNm: p.region.signguNm || p.region.sigungu,
+        biz: p.biz || 'food', label: regionLabel()
+      });
+    } else {
+      res = { status: 'unconfigured', message: 'API 클라이언트 없음', data: localDemo(p.biz) };
+    }
+    state.radar = {
+      key, loading: false, status: res.status, message: res.message || '',
+      data: res.data || localDemo(p.biz), detail: {}
+    };
+    track('radar_view');
+    return state.radar;
+  })();
+  return state.radar.promise;
+}
+function statusChip(status) {
+  const live = status === 'live';
+  return `<span class="r-status ${live ? 'live' : 'sample'}">${live ? '실데이터' : '예시 데이터'}</span>`;
+}
+function competitorLine(c) {
+  if (!c) return '같은 업종 경쟁점 정보를 불러오지 못했습니다.';
+  if (!c.dong && !c.signgu) return '이 업종은 상가업소 데이터에 잡히지 않습니다.';
+  return `${c.dong ? c.dong.name + ' ' + fmtNum(c.dong.count) + '곳' : ''}${c.dong && c.signgu ? ' · ' : ''}${c.signgu ? c.signgu.name + ' 전체 ' + fmtNum(c.signgu.count) + '곳' : ''}`;
+}
+function uniqTrades(list) {
+  const seen = new Set();
+  return (list || []).filter(x => {
+    const k = [x.umd, x.use, x.amountMan, x.ym].join('|');
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+function radarMiniHTML(d, status) {
+  const c = d.competitors || {}, tr = d.trades || {}, ind = d.industry || {};
+  const primary = ind.primary || (ind.complexes && ind.complexes[0]) || null;
+  return `
+    <div class="r-head">
+      <span class="nm">동네 레이더</span>
+      ${statusChip(status)}
+      <span class="badge">${esc(regionLabel())}</span>
+    </div>
+    <div class="r-line"><span>같은 업종 경쟁점</span><b>${c.dong ? fmtNum(c.dong.count) + '곳' : '-'}</b></div>
+    <div class="r-line"><span>최근 상가 실거래</span><b>${tr.month ? ymLabel(tr.month) + ' ' + fmtNum(tr.count) + '건' : '-'}</b></div>
+    <div class="r-line"><span>인근 산단 가동률</span><b>${primary && primary.opRate != null ? primary.opRate + '%' : '-'}</b></div>
+    <button class="btn-mini" id="radarMiniGo" type="button" style="margin-top:11px">레이더 자세히 보기</button>`;
+}
+function renderRadarMini() {
+  const el = $('#radarMini');
+  if (!el) return;
+  const reg = state.profile.region || {};
+  if (!reg.signguCd) {
+    el.innerHTML = `<div class="r-head"><span class="nm">동네 레이더</span><span class="badge">${esc(regionLabel())}</span></div>
+      <p class="r-sub" style="margin-top:10px">동네를 한 번 확인하면 같은 업종 경쟁점·상가 실거래·인근 산단이 열립니다.</p>
+      <button class="btn-mini" id="radarMiniSetup" type="button" style="margin-top:10px">동네 확인하기</button>`;
+    const b = $('#radarMiniSetup');
+    if (b) b.addEventListener('click', () => { state.setup.returnTo = 'my'; showScreen('setup'); });
+    return;
+  }
+  el.innerHTML = `<div class="r-head"><span class="nm">동네 레이더</span><span class="badge">${esc(regionLabel())}</span></div>
+    <div class="skeleton" style="margin-top:12px"></div>
+    <div class="skeleton" style="margin-top:8px;width:74%"></div>
+    <div class="skeleton" style="margin-top:8px;width:58%"></div>`;
+  loadRadar().then(r => {
+    if (state.screen !== 'home' && !$('#radarMini')) return;
+    const host = $('#radarMini');
+    if (!host) return;
+    host.innerHTML = radarMiniHTML(r.data, r.status);
+    const go = $('#radarMiniGo');
+    if (go) go.addEventListener('click', () => showScreen('radar'));
+  });
+}
+
+/* ---------- 레이더 화면 ---------- */
+const DEEP = [
+  { id: 'comp', title: '경쟁점 상세', desc: '업종 소분류·층별 분포와 밀집 구간', kind: 'competitors' },
+  { id: 'trend', title: '상가 거래 흐름', desc: '최근 실거래 내역·금액·용도', kind: 'trades' },
+  { id: 'park', title: '산단 상세 분석', desc: '인근 산단 가동률·고용 비교', kind: 'industry' }
+];
+function requiredTip(bizKey, d) {
+  const c = d.competitors || {}, tr = d.trades || {}, ind = d.industry || {};
+  const primary = ind.primary || (ind.complexes && ind.complexes[0]);
+  const tips = {
+    food: '점심 회전이 핵심입니다. 인근 산단·오피스 점심 수요를 보고 11시 20분 전 세팅을 마치세요.',
+    cafe: '테이크아웃 동선과 시즌 음료가 객단가를 가릅니다. 단체 주문은 거래처·산단 쪽에서 먼저 나옵니다.',
+    retail: '경쟁점이 많은 구간은 가격보다 진열·구성이 이깁니다. 입구 진열 한 곳만 바꿔 보세요.',
+    factory: '산단 가동률이 곧 납기·수주 온도입니다. 가동률이 높은 단지를 거래처 후보로 두세요.',
+    beauty: '예약 밀도가 높은 구간은 재방문 예약을 먼저 잡는 쪽이 남습니다. 단체·기업 고객은 산단·오피스에서 나옵니다.',
+    online: '상가 데이터에는 잡히지 않는 업종입니다. 동네 오프라인 수요는 픽업·배송 거점으로 보세요.'
+  };
+  let tip = tips[bizKey] || tips.food;
+  if (primary && primary.opRate != null && bizKey === 'factory') tip += ` 지금 ${primary.name} 가동률은 ${primary.opRate}%입니다.`;
+  if (tr.count) tip += ` 이번 달 상가 거래 ${fmtNum(tr.count)}건 — 임대·매매 타이밍을 볼 때 참고하세요.`;
+  return tip;
+}
+function renderRadar() {
+  const host = $('#radarBody');
+  if (!host) return;
+  $('#radarSub').textContent = regionLabel();
+  const reg = state.profile.region || {};
+  if (!reg.signguCd) {
+    host.innerHTML = `
+      <div class="setup-intro">
+        <b>동네를 먼저 확인해 주세요</b>
+        <p>같은 업종 경쟁점·상가 실거래·인근 산단은 시/군/구·동을 확인한 뒤에 열립니다.</p>
+        <button class="btn-primary" id="radarGoSetup" style="margin-top:12px">동네 확인하기</button>
+      </div>
+      <div class="r-card"><div class="r-head"><span class="nm">무엇을 보여 드리나요</span></div>
+        <div class="r-line"><span>① 같은 업종 경쟁점 수</span><b>상가(상권)정보</b></div>
+        <div class="r-line"><span>② 최근 상가 실거래 건수</span><b>상업업무용 실거래가</b></div>
+        <div class="r-line"><span>③ 인근 산단 가동률·고용</span><b>산업동향조사</b></div>
+      </div>`;
+    const b = $('#radarGoSetup');
+    if (b) b.addEventListener('click', () => { state.setup.returnTo = 'my'; showScreen('setup'); });
+    return;
+  }
+  host.innerHTML = `<div class="r-card"><div class="skeleton"></div><div class="skeleton" style="margin-top:10px;width:70%"></div></div>`;
+  loadRadar().then(r => {
+    if (state.screen !== 'radar') return;
+    const d = r.data || {};
+    const c = d.competitors || {}, tr = d.trades || {}, ind = d.industry || {};
+    const primary = ind.primary || (ind.complexes && ind.complexes[0]) || null;
+    const statusLine = r.status === 'live'
+      ? `공공데이터 기준 · 상가 ${esc(d.competitors && d.competitors.asOf ? ymLabel(d.competitors.asOf) : '-')} · 거래 ${esc(tr.month ? ymLabel(tr.month) : '-')} · 산단 ${esc(ind.month ? ymLabel(ind.month) : '-')}`
+      : '예시 데이터 — 프록시가 연결되면 사장님 동네 실데이터로 바뀝니다.';
+
+    const compCard = `
+      <div class="r-card">
+        <div class="r-head"><span class="nm">① 같은 업종 경쟁점</span>${statusChip(r.status)}</div>
+        <div class="r-big"><b>${c.dong ? fmtNum(c.dong.count) : '-'}</b><small>곳 · ${esc((c.dong && c.dong.name) || '행정동')} 기준</small></div>
+        <div class="r-line"><span>${esc((c.label || '업종') + ' · ' + ((c.signgu && c.signgu.name) || '시군구'))}</span><b>${c.signgu ? fmtNum(c.signgu.count) + '곳' : '-'}</b></div>
+        <div class="r-line"><span>기준월</span><b>${esc(c.asOf ? ymLabel(c.asOf) : '-')}</b></div>
+        <p class="r-sub">${c.dong ? `같은 행정동에 같은 업종이 ${fmtNum(c.dong.count)}곳 있습니다.` : '이 업종은 상가업소 데이터에 잡히지 않습니다.'}</p>
+        <div class="r-src">출처: ${esc(API ? API.sources.stores : '소상공인시장진흥공단 상가(상권)정보')}</div>
+      </div>`;
+
+    const tradeCard = `
+      <div class="r-card">
+        <div class="r-head"><span class="nm">② 최근 상가 실거래</span>${statusChip(r.status)}</div>
+        <div class="r-big"><b>${tr.count != null ? fmtNum(tr.count) : '-'}</b><small>건 · ${esc(tr.month ? ymLabel(tr.month) : '-')}</small></div>
+        <div class="r-line"><span>지난달</span><b>${tr.prevCount != null ? fmtNum(tr.prevCount) + '건 (' + esc(ymLabel(tr.prevMonth)) + ')' : '-'}</b></div>
+        ${uniqTrades(tr.recent).slice(0, 2).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('')}
+        <p class="r-sub">상업·업무용 부동산 매매 신고 기준입니다. 해제·정정으로 나중에 달라질 수 있습니다.</p>
+        <div class="r-src">출처: ${esc(API ? API.sources.trades : '국토교통부 상업업무용 부동산 매매 실거래가')}</div>
+      </div>`;
+
+    const indCard = `
+      <div class="r-card">
+        <div class="r-head"><span class="nm">③ 인근 산단 동향</span>${statusChip(r.status)}</div>
+        ${primary ? `<div class="r-big"><b>${primary.opRate != null ? primary.opRate : '-'}</b><small>% 가동률 · ${esc(primary.name)}</small></div>
+        <div class="r-line"><span>고용 인원</span><b>${primary.emp != null ? fmtNum(primary.emp) + '명' : '-'}</b></div>`
+        : `<p class="r-sub">인근 국가산단 통계를 찾지 못했습니다. 시/도 평균으로 보여 드립니다.</p>`}
+        <div class="r-line"><span>기준 분기</span><b>${esc(ind.month ? ymLabel(ind.month) : '-')}</b></div>
+        <p class="r-sub">${primary && primary.emp != null ? `${esc(primary.name)} 종사자 약 ${fmtNum(primary.emp)}명 — 점심·단체·거래처 수요가 모이는 곳입니다.` : '산단 종사자가 곧 점심·단체 수요입니다.'}</p>
+        <div class="r-src">출처: ${esc(API ? API.sources.industry : '한국산업단지공단 산업동향조사')} · 분기 단위 제공</div>
+      </div>`;
+
+    const tipCard = `
+      <div class="r-card">
+        <div class="r-head"><span class="nm">수요 연결 팁</span><span class="badge">${esc(BIZ[state.profile.biz || 'food'].label)}</span></div>
+        <div class="r-tip"><b>오늘 쓸 한 줄</b><br>${esc(requiredTip(state.profile.biz || 'food', d))}</div>
+        <p class="r-src" style="margin-top:9px">${esc(statusLine)}</p>
+      </div>`;
+
+    const deepRows = DEEP.map(it => {
+      const open = state.data.unlocks && state.data.unlocks.radar && state.data.unlocks.radar[it.id] === kstYmd();
+      return `<div class="r-lock">
+        <span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg></span>
+        <span class="tx"><b>${esc(it.title)}</b><span>${esc(it.desc)}</span></span>
+        <span class="go">
+          <button class="btn-mini" data-deep="${it.id}" type="button">${open ? '열림 · 다시 보기' : '광고 보고 열기'}</button>
+          <button class="btn-mini pro" data-pro="${it.id}" type="button">PRO 예정</button>
+        </span>
+      </div>`;
+    }).join('');
+
+    host.innerHTML = `
+      <div class="setup-intro" style="margin-bottom:12px">
+        <b>${esc(regionLabel())}</b>
+        <p>무료 미리보기 3가지입니다. 상세 리포트는 보상형 광고로 열리거나, PRO 리포트(예정)로 제공됩니다.</p>
+      </div>
+      ${compCard}${tradeCard}${indCard}${tipCard}
+      <div class="r-card">
+        <div class="r-head"><span class="nm">심화 리포트</span><span class="badge">잠금</span></div>
+        ${deepRows}
+      </div>
+      <div id="deepDetail"></div>
+      <p class="hint" style="text-align:center;margin-top:12px">공공데이터는 신고·조사 기준이라 지금 가게와 다를 수 있습니다. 참고용으로만 봐 주세요.</p>`;
+
+    $$('#radarBody [data-deep]').forEach(b => b.addEventListener('click', () => unlockDeep(b.dataset.deep)));
+    $$('#radarBody [data-pro]').forEach(b => b.addEventListener('click', () => {
+      state.data.proAsk = true; saveState();
+      toast('PRO 리포트가 열리면 먼저 알려 드릴게요');
+      track('pro_interest');
+    }));
+    paintDeepDetail();
+  });
+}
+function unlockDeep(id) {
+  const it = DEEP.find(x => x.id === id);
+  if (!it) return;
+  const open = state.data.unlocks && state.data.unlocks.radar && state.data.unlocks.radar[id] === kstYmd();
+  const go = async () => {
+    state.data.unlocks = state.data.unlocks || {};
+    state.data.unlocks.radar = state.data.unlocks.radar || {};
+    state.data.unlocks.radar[id] = kstYmd();
+    saveState();
+    await fetchDeep(it);
+  };
+  if (open) { fetchDeep(it); return; }
+  showRewardedAd(it.title + ' — 광고 보고 열기', go);
+}
+async function fetchDeep(it) {
+  const p = state.profile;
+  state.radar.detail = state.radar.detail || {};
+  state.radar.detail[it.id] = { loading: true };
+  paintDeepDetail();
+  const res = API ? await API.detail(it.kind, {
+    signguCd: p.region.signguCd, adongCd: p.region.adongCd, biz: p.biz || 'food'
+  }) : { status: 'unconfigured', data: null };
+  state.radar.detail[it.id] = { loading: false, status: res.status, data: res.data };
+  paintDeepDetail();
+  const host = $('#deepDetail');
+  if (host) host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function paintDeepDetail() {
+  const host = $('#deepDetail');
+  if (!host) return;
+  const entries = Object.keys(state.radar.detail || {});
+  if (!entries.length) { host.innerHTML = ''; return; }
+  host.innerHTML = entries.map(id => {
+    const it = DEEP.find(x => x.id === id);
+    const st = state.radar.detail[id];
+    if (!it) return '';
+    if (st.loading) return `<div class="r-card"><div class="skeleton"></div></div>`;
+    const d = st.data || {};
+    let body = '';
+    if (id === 'comp') {
+      const mix = (d.mix && d.mix.length ? d.mix : (d.bySub || [])).slice(0, 6);
+      const max = Math.max(1, ...mix.map(r => r.count));
+      body = mix.length ? `<p class="r-sub" style="margin-top:0">이 동네 업종 구성 ${d.mixSampled ? '(표본)' : ''}</p>` +
+        mix.map(r => `<div class="r-bar"><span class="t">${esc(r.name)}</span><span class="b"><i style="width:${Math.round(r.count / max * 100)}%"></i></span><span class="n">${fmtNum(r.count)}</span></div>`).join('')
+        : '<p class="r-sub">세부 업종 분포를 불러오지 못했습니다.</p>';
+      if (d.byFloor && d.byFloor.length) body += `<div class="r-detail">${d.byFloor.map(f => `<div class="r-line"><span>같은 업종 · ${esc(f.name)}</span><b>${fmtNum(f.count)}곳</b></div>`).join('')}</div>`;
+    } else if (id === 'trend') {
+      body = uniqTrades(d.recent).map(x => `<div class="r-line"><span>${esc(x.umd || '')} · ${esc(x.use || '')} · ${esc(x.ym ? ymLabel(x.ym) : '')}</span><b>${x.amountMan != null ? (Number(x.amountMan) / 10000).toFixed(1) + '억' : '-'}</b></div>`).join('') || '<p class="r-sub">최근 거래 내역을 불러오지 못했습니다.</p>';
+    } else {
+      const rows = (d.complexes || []).slice(0, 8);
+      body = rows.map(c => `<div class="r-line"><span>${esc(c.name)}</span><b>${c.opRate != null ? c.opRate + '%' : '-'}${c.emp != null ? ' · ' + fmtNum(c.emp) + '명' : ''}</b></div>`).join('') || '<p class="r-sub">산단 통계를 불러오지 못했습니다.</p>';
+    }
+    return `<div class="r-card" style="border-color:#EFDFC0">
+      <div class="r-head"><span class="nm">${esc(it.title)}</span>${statusChip(st.status)}</div>
+      <div class="r-detail" style="border-top:0;margin-top:8px;padding-top:0">${body}</div>
+      <p class="r-src">오늘 하루 열려 있습니다.</p>
+    </div>`;
+  }).join('');
 }
 
 /* ---------- 분석 ---------- */
@@ -976,6 +1534,35 @@ function renderAnalysis() {
 }
 
 /* ---------- 달력 ---------- */
+function dayReasons(f) {
+  const out = [];
+  const tEl = f.todayEl;
+  if (f.chart) {
+    const dEl = STEMS[f.chart.day.s].el;
+    const myCh = STEMS[f.chart.day.s].ch;
+    if (dEl === tEl) out.push(['같은 기운', `오늘 일진의 ${EL_KR[tEl]} 기운이 사장님 일간 ${myCh}(${EL_KR[dEl]})와 같습니다. 힘이 겹쳐 밀어붙인 만큼 남는 날입니다.`]);
+    else if (SAENG[tEl] === dEl) out.push(['상생', `오늘의 ${EL_KR[tEl]} 기운이 사장님의 ${EL_KR[dEl]} 기운을 살립니다(상생). 준비해 둔 일을 꺼내기 좋습니다.`]);
+    else if (SAENG[dEl] === tEl) out.push(['기운 나감', `사장님의 ${EL_KR[dEl]} 기운이 오늘 ${EL_KR[tEl]}로 흘러 나갑니다. 벌이기보다 지키는 날입니다.`]);
+    else if (GEUK[tEl] === dEl) out.push(['기운 눌림', `오늘의 ${EL_KR[tEl]} 기운이 사장님의 ${EL_KR[dEl]}을 누릅니다. 확인·점검이 먼저입니다.`]);
+    else out.push(['기운 씀', `사장님의 ${EL_KR[dEl]} 기운이 오늘 ${EL_KR[tEl]}을 이깁니다. 미뤄 둔 결단을 처리하기 좋습니다.`]);
+  } else {
+    out.push(['사주 미입력', '생년월일을 넣으면 사장님 일간과 오늘 일진의 상생·합까지 함께 봅니다.']);
+  }
+  if (f.stem && f.stem.type) out.push(['천간 ' + f.stem.type, f.stem.note]);
+  if (f.branch && f.branch.type) out.push(['지지 ' + (f.branch.type === 'same' ? '같음' : f.branch.type), f.branch.note]);
+  out.push(['12직성', `${f.shin}(${f.shinKr})일 — ${SHIN_DESC[f.shin] || ''}`]);
+  out.push(['점수', `사업 <b>${f.total}</b> · 재물 <b>${f.jae}</b> · 손님 <b>${f.son}</b>점. 이 세 숫자로 대박일·계약길일·휴식일을 가릅니다.`]);
+  return out;
+}
+function purposeChips(f, kind) {
+  const on = new Set();
+  if (kind === 'daebak') { on.add('개업'); on.add('재물'); }
+  if (kind === 'contract') { on.add('계약'); on.add('인사'); }
+  if (f.total >= 88 && f.goodShin) on.add('개업');
+  if (f.jae >= 85) on.add('재물');
+  if (f.son >= 85) on.add('인사');
+  return ['재물', '계약', '개업', '인사'].map(k => `<span class="${on.has(k) ? 'on' : ''}">${k}</span>`).join('');
+}
 function kindOf(f) {
   if (f.chung) return f.total >= 86 ? 'contract' : 'rest';
   if (f.total >= 88 && f.goodShin) return 'daebak';
@@ -1046,6 +1633,13 @@ function renderCalendar() {
       </div>
       <p style="margin-top:8px">${kt}</p>
       <p style="margin-top:6px;color:#A87F2C">${esc(sf.headline)}</p>
+      <div class="purpose" aria-label="추천 목적">${purposeChips(sf, k)}</div>
+      <div class="why-card">
+        <h5>왜 이 날인가 <span style="font-family:var(--sans);font-size:10px;color:#9A9386;font-weight:400">사장님 일간 × 오늘 일진</span></h5>
+        <div class="reason-list">
+          ${dayReasons(sf).map(([rk, rx]) => `<div class="reason"><span class="rk">${esc(rk)}</span><span class="rx">${rx}</span></div>`).join('')}
+        </div>
+      </div>
       <div class="slot" style="margin-top:10px;border-top:1px dashed #F1EADD;padding-top:10px;border-bottom:0">
         <span class="tag">대박 시간</span><span class="t">${sf.best.time}</span><span class="b">${sf.best.label}</span>
       </div>
@@ -1060,7 +1654,28 @@ function renderCalendar() {
       <p><span style="color:#A87F2C;font-weight:600">대박일</span> ${daeList.length ? daeList.map(x => `${x.d}일(${DOW[new Date(y, m - 1, x.d).getDay()]})`).join(' · ') : '이번 달은 없습니다'}</p>
       <p><span style="color:#A87F2C;font-weight:600">계약길일</span> ${conList.length ? conList.map(x => `${x.d}일`).join(', ') : '이번 달은 없습니다'}</p>
       <p style="color:#9A9386;font-size:11px">사장님 사주와 그날의 일진(간지)을 함께 본 결과입니다. 계약처럼 되돌리기 어려운 일은 하루 더 두고 결정하세요.</p>
+      <button class="btn-ghost" id="btnCalWhy" style="margin-top:10px">길일 기준 보기</button>
     </div>`;
+  const why = $('#btnCalWhy');
+  if (why) why.addEventListener('click', openCalendarWhy);
+}
+
+function openCalendarWhy() {
+  openSheet('길일은 어떻게 가리나요', `
+    <div class="card" style="margin-top:2px">
+      <div class="card-title"><span class="nm">세 가지 기준</span></div>
+      <p><b>1. 점수</b> — 사장님 사주(일간·십성)와 그날 일진의 오행 관계, 열두 직성, 천간·지지의 합과 충을 합산해 45~99점을 냅니다.</p>
+      <p><b>2. 대박일</b> — 88점 이상이면서 成·開·定 같은 좋은 직성이 걸린 날. 개업·오픈·판촉을 걸기 좋은 날입니다.</p>
+      <p><b>3. 계약길일</b> — 82점 이상이면서 마무리·약속에 좋은 직성이 있는 날. 단, 사장님 일지와 오늘 일지가 <b>충</b>하면 계약일에서 빼고 휴식일로 돌립니다.</p>
+      <p><b>휴식일</b> — 66점 이하이거나 破(파)일. 새 일을 벌이지 않고 정비하는 날입니다.</p>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="nm">오행 상생·합 읽는 법</span></div>
+      <p><b>상생</b> — 나무→불→흙→쇠→물→나무. 오늘 기운이 사장님 기운을 살리면 준비한 일을 꺼내기 좋습니다.</p>
+      <p><b>합</b> — 천간이 다섯 칸 차이거나 지지가 육합이면 일이 부드럽게 풀립니다.</p>
+      <p><b>충</b> — 반대 방향으로 부딪치는 날. 일정 변동·말실수·서두른 서명을 조심합니다.</p>
+    </div>
+    <p class="hint" style="text-align:center">만세력 계산(60갑자·십성)으로 보는 참고값입니다. 월주는 절기 근사일 기준입니다.</p>`);
 }
 
 /* ---------- MY ---------- */
@@ -1102,21 +1717,23 @@ function renderMy() {
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="nm">내 정보</span></div>
-      <div class="field">
-        <label>생년월일 <span class="opt">(선택)</span></label>
-        <input class="input" type="date" id="my-birth" value="${esc(p.birth || '')}" max="${kstYmd()}">
-      </div>
-      <div class="field">
-        <label>태어난 시간 <span class="opt">(모르면 '모름')</span></label>
-        <select class="input" id="my-time">${timeOptionsHTML(p.time)}</select>
-      </div>
-      <div class="field">
-        <label>업종</label>
-        <div class="chips" id="my-biz">${bizChipsHTML(p.biz)}</div>
-      </div>
-      <button class="btn-primary" id="mySave" style="margin-top:14px">저장하고 다시 뽑기</button>
-      <p class="hint">입력한 정보는 이 기기 안에만 저장되고 서버로 보내지 않습니다.</p>
+      <div class="card-title"><span class="nm">내 정보</span><span class="badge">${p.region.dong ? esc(regionLabel()) : '동네 미설정'}</span></div>
+      <div class="kv"><span>생년월일</span><b>${p.birth ? esc(p.birthRaw || p.birth) + (p.birthCal === 'lunar' ? ' (음력' + (p.birthLeap ? '·윤달' : '') + ')' : ' (양력)') : '미입력'}</b></div>
+      ${p.birthCal === 'lunar' && p.birth && p.birth !== p.birthRaw ? `<div class="kv"><span>양력 변환</span><b>${esc(p.birth)}</b></div>` : ''}
+      <div class="kv"><span>태어난 시간</span><b>${p.time === 'unknown' || p.time === '' ? '모름' : (BRANCHES[Number(p.time)] ? BRANCHES[Number(p.time)].ch + '시 (' + BRANCHES[Number(p.time)].kr + '시)' : '-')}</b></div>
+      <div class="kv"><span>성별</span><b>${p.gender === 'm' ? '남' : p.gender === 'f' ? '여' : '선택 안 함'}</b></div>
+      <div class="kv"><span>업종</span><b>${p.biz ? esc(BIZ[p.biz].label) : '미선택'}</b></div>
+      <div class="kv"><span>가게 동네</span><b>${p.region.dong ? esc(regionLabel()) : '미설정'}</b></div>
+      <button class="btn-ghost" id="btnMyEdit" style="margin-top:12px">내 정보 수정하기</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="nm">데이터 연결 상태</span><span class="badge">${API && API.configured ? '프록시 연결' : '예시 데이터'}</span></div>
+      <div class="kv"><span>공공데이터 프록시</span><b>${API && API.configured ? '연결됨' : '미연결 (예시로 표시)'}</b></div>
+      <div class="kv"><span>상가·상권</span><b>${esc(API ? API.sources.stores : '-')}</b></div>
+      <div class="kv"><span>상업업무용 실거래</span><b>${esc(API ? API.sources.trades : '-')}</b></div>
+      <div class="kv"><span>산단 동향</span><b>${esc(API ? API.sources.industry : '-')}</b></div>
+      <p class="hint">인증키는 프록시 서버에만 있고, 이 페이지·저장소에는 없습니다.</p>
     </div>
 
     <div class="card">
@@ -1130,62 +1747,222 @@ function renderMy() {
     <p class="hint" style="text-align:center;margin-top:16px">장사운은 재미로 보는 오늘의 참고입니다.<br>계약·투자 같은 큰 결정은 사장님 판단으로.</p>
   `;
 
-  $('#my-biz').addEventListener('click', e => {
-    const b = e.target.closest('.chip'); if (!b) return;
-    $$('#my-biz .chip').forEach(c => c.classList.remove('on'));
-    b.classList.add('on');
-  });
-  $('#mySave').addEventListener('click', () => {
-    const birth = $('#my-birth').value || '';
-    const time = $('#my-time').value;
-    const chip = $('#my-biz .chip.on');
-    applyProfile({ birth, time, biz: chip ? chip.dataset.biz : p.biz }, '저장했습니다. 오늘 부적을 새로 뽑았습니다');
+  const edit = $('#btnMyEdit');
+  if (edit) edit.addEventListener('click', () => {
+    state.setup.returnTo = 'my';
+    showScreen('setup');
   });
   $('#mySaveAmulet').addEventListener('click', openShareSheet);
   $('#myReset').addEventListener('click', () => {
     if (!window.confirm('이 기기에 저장한 정보를 모두 지우고 처음 화면으로 돌아갑니다. 계속할까요?')) return;
-    state.profile = { ...DEFAULT_PROFILE };
-    state.data = { v: 1, checks: {}, lastCheckId: null, visits: 0, firstSeen: null, events: {}, plannerAsk: false };
+    state.profile = { ...DEFAULT_PROFILE, region: { ...DEFAULT_REGION } };
+    state.data = { v: 2, checks: {}, lastCheckId: null, visits: 0, firstSeen: null, events: {}, planner: {}, unlocks: {}, proAsk: false };
+    state.entered = false;
+    state.fortune = null;
+    state.radar = { status: 'idle', data: null, detail: {}, loading: false };
     saveState();
-    fillOnboarding();
-    showScreen('onboarding');
+    fillSetup();
+    showScreen('intro');
     toast('저장한 정보를 지웠습니다');
   });
 }
 
-/* ---------- 온보딩 ---------- */
-function fillOnboarding() {
-  const b = $('#ob-birth');
-  if (b) { b.value = state.profile.birth || ''; b.max = kstYmd(); }
-  const t = $('#ob-time');
-  if (t) t.innerHTML = timeOptionsHTML(state.profile.time || 'unknown');
-  const g = $('#ob-biz');
-  if (g) g.innerHTML = bizGridHTML(state.profile.biz);
+/* ---------- 첫 화면 · 정보 입력 ---------- */
+function sidoOptionsHTML(sel) {
+  return ['<option value="">시/도 선택</option>'].concat(
+    SIDO.map(s => `<option value="${s.cd}"${sel === s.cd ? ' selected' : ''}>${s.nm}</option>`)
+  ).join('');
 }
-function applyProfile(p, msg) {
-  const birth = (p.birth && /^\d{4}-\d{2}-\d{2}$/.test(p.birth)) ? p.birth : '';
-  state.profile = { birth, time: p.time || 'unknown', biz: (p.biz && BIZ[p.biz]) ? p.biz : 'food' };
+function fillSetup() {
+  const p = state.profile;
+  const sid = $('#st-sido');
+  if (sid) sid.innerHTML = sidoOptionsHTML(p.region.sidoCd || '');
+  const sg = $('#st-sigungu');
+  if (sg) sg.value = p.region.sigungu || '';
+  const dg = $('#st-dong');
+  if (dg) dg.value = p.region.dong || '';
+  const b = $('#st-birth');
+  if (b) { b.value = p.birthRaw || p.birth || ''; b.max = kstYmd(); }
+  const t = $('#st-time');
+  if (t) t.innerHTML = timeOptionsHTML(p.time || 'unknown');
+  const g = $('#ob-biz');
+  if (g) g.innerHTML = bizGridHTML(p.biz);
+  setSeg('#st-cal', 'cal', p.birthCal || 'solar');
+  setSeg('#st-gender', 'gender', p.gender || '');
+  syncLunarUI();
+  updateRegionStatus(p.region.note || '');
+}
+function setSeg(sel, key, val) {
+  $$(sel + ' .seg-btn').forEach(btn => {
+    const v = btn.dataset[key] != null ? btn.dataset[key] : '';
+    btn.classList.toggle('on', v === String(val));
+    btn.setAttribute('aria-pressed', v === String(val) ? 'true' : 'false');
+  });
+}
+function currentCal() {
+  const on = $('#st-cal .seg-btn.on');
+  return on ? on.dataset.cal : 'solar';
+}
+function syncLunarUI() {
+  const lunar = currentCal() === 'lunar';
+  const row = $('#st-leap-row');
+  if (row) row.hidden = !lunar;
+  const hint = $('#st-birth-hint');
+  if (!hint) return;
+  const b = $('#st-birth');
+  const y = b && b.value ? Number(b.value.slice(0, 4)) : 0;
+  if (!lunar) {
+    hint.textContent = '양력 생일을 넣어 주세요. 사주는 양력 기준으로 계산합니다.';
+    return;
+  }
+  const leap = y ? lunarLeapMonth(y) : 0;
+  hint.textContent = leap
+    ? `${y}년 음력에는 윤${leap}월이 있습니다. 윤달 생일이면 아래를 체크해 주세요.`
+    : '음력 생일을 넣으면 양력으로 바꿔 계산합니다.';
+  if (row && !leap) { const cb = $('#st-leap'); if (cb) cb.checked = false; }
+}
+function updateRegionStatus(msg) {
+  const el = $('#st-region-status');
+  if (!el) return;
+  if (msg) { el.textContent = msg; return; }
+  const r = state.profile.region;
+  el.textContent = r && r.dong && r.resolved
+    ? `${regionLabel()} 기준으로 저장됨`
+    : '동네를 확인하면 같은 업종 경쟁점·실거래·산단 레이더가 열립니다.';
+}
+function readSetup() {
+  const sidoSel = $('#st-sido');
+  const sidoCd = sidoSel ? sidoSel.value : '';
+  const sidoNm = sidoCd ? (SIDO.find(s => s.cd === sidoCd) || {}).nm || '' : '';
+  const raw = $('#st-birth') ? $('#st-birth').value : '';
+  const cal = currentCal();
+  const leap = !!($('#st-leap') && $('#st-leap').checked && cal === 'lunar');
+  const time = $('#st-time') ? $('#st-time').value : 'unknown';
+  const g = $('#st-gender .seg-btn.on');
+  const bis = $('#ob-biz .biz-btn.on');
+  return {
+    sidoCd, sidoNm,
+    sigungu: ($('#st-sigungu') ? $('#st-sigungu').value : '').trim(),
+    dong: ($('#st-dong') ? $('#st-dong').value : '').trim(),
+    raw, cal, leap, time,
+    gender: g ? g.dataset.gender : '',
+    biz: bis ? bis.dataset.biz : null
+  };
+}
+function toSolarFromInput(raw, cal, leap) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+  if (cal !== 'lunar') return raw;
+  const [y, m, d] = raw.split('-').map(Number);
+  const dt = lunarToSolar(y, m, d, leap);
+  return dt ? isoOf(dt) : null;
+}
+async function checkRegion(manual) {
+  const s = readSetup();
+  if (!s.sigungu) { if (manual) toast('시/군/구를 먼저 넣어 주세요'); return; }
+  if (!API) { updateRegionStatus('동네 확인은 프록시 연결 후에 됩니다.'); return; }
+  updateRegionStatus('동네 확인 중… (법정동은 최대 10초)');
+  const run = (async () => {
+  const res = await API.region({ sido: s.sidoNm, sigungu: s.sigungu, dong: s.dong });
+  const d = res.data || {};
+  if (d.resolved && d.matched) {
+    state.setup.region = {
+      sido: s.sidoNm, sidoCd: s.sidoCd,
+      sigungu: s.sigungu, dong: s.dong,
+      signguCd: d.matched.signguCd || '', adongCd: d.matched.adongCd || '',
+      signguNm: d.matched.signguNm || s.sigungu, adongNm: d.matched.adongNm || '',
+      resolved: true, note: ''
+    };
+    const label = `${s.sidoNm} ${d.matched.signguNm || s.sigungu}${d.matched.adongNm ? ' · ' + d.matched.adongNm : ''}`;
+    updateRegionStatus(`${label} 기준으로 확인했습니다.${d.matched.dong && d.matched.dong !== s.dong ? ' (입력한 ' + s.dong + '은 ' + d.matched.adongNm + '에 속합니다)' : ''}`);
+    track('region_resolved');
+  } else {
+    state.setup.region = {
+      sido: s.sidoNm, sidoCd: s.sidoCd, sigungu: s.sigungu, dong: s.dong,
+      signguCd: '', adongCd: '', signguNm: '', adongNm: '', resolved: false,
+      note: (d.note || '동네를 확인하지 못했습니다. 시/군/구까지만 저장하고 예시로 보여 드립니다.')
+    };
+    updateRegionStatus(state.setup.region.note);
+  }
+  if (manual) track('region_check');
+  })();
+  state.setup.pending = run;
+  try { await run; } finally { if (state.setup.pending === run) state.setup.pending = null; }
+}
+async function saveProfile() {
+  const s = readSetup();
+  if (!s.raw) { toast('생년월일을 넣어 주세요'); return; }
+  const solar = toSolarFromInput(s.raw, s.cal, s.leap);
+  if (!solar) { toast(s.cal === 'lunar' ? '음력 날짜를 확인해 주세요 (윤달 포함)' : '생년월일을 확인해 주세요'); return; }
+  if (!s.biz) { toast('업종을 먼저 골라 주세요'); return; }
+  if (!s.sigungu || !s.dong) { toast('가게 동네(시/군/구·동)를 넣어 주세요'); return; }
+
+  const btn = $('#btnSetupSave');
+  if (btn) btn.disabled = true;
+  try {
+    if (state.setup.pending) { toast('동네를 확인하고 있습니다…'); await state.setup.pending; }
+    const upToDate = state.setup.region && state.setup.region.sigungu === s.sigungu
+      && state.setup.region.dong === s.dong && state.setup.region.sido === s.sidoNm;
+    if (!upToDate && API && API.configured) await checkRegion(false);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+
+  const prev = state.profile.region;
+  let region;
+  if (state.setup.region && state.setup.region.sigungu === s.sigungu && state.setup.region.dong === s.dong && state.setup.region.sido === s.sidoNm) {
+    region = { ...state.setup.region };
+  } else {
+    region = {
+      sido: s.sidoNm, sidoCd: s.sidoCd, sigungu: s.sigungu, dong: s.dong,
+      signguCd: '', adongCd: '', signguNm: '', adongNm: '', resolved: false, note: ''
+    };
+  }
+  const samePlace = prev && prev.sigungu === region.sigungu && prev.dong === region.dong && prev.sido === region.sido;
+  if (!region.resolved && samePlace && prev.resolved) region = { ...prev };
+
+  state.profile = {
+    birth: solar,
+    birthRaw: s.raw,
+    birthCal: s.cal,
+    birthLeap: s.cal === 'lunar' ? s.leap : false,
+    time: s.time || 'unknown',
+    gender: s.gender || '',
+    biz: s.biz,
+    region
+  };
+  state.setup.region = null;
   state.entered = true;
   saveState();
   state.fortune = computeFortune(state.profile, kstToday());
-  renderHome(); renderAnalysis(); renderMy();
-  state.calY = kstToday().getFullYear(); state.calM = kstToday().getMonth() + 1;
-  state.selDay = kstYmd();
-  renderCalendar();
-  if (msg) toast(msg);
+  state.calY = kstToday().getFullYear(); state.calM = kstToday().getMonth() + 1; state.selDay = kstYmd();
+  state.radar = { status: 'idle', data: null, detail: {}, loading: false };
+  renderHome(); renderAnalysis(); renderMy(); renderCalendar();
+  track('setup_complete');
+  const back = state.setup.returnTo;
+  state.setup.returnTo = null;
+  showScreen(back === 'my' ? 'my' : 'home');
+  toast(back === 'my' ? '저장했습니다' : '저장했습니다. 오늘 장사운을 열었습니다');
+  if (!region.resolved) {
+    setTimeout(() => toast('동네를 확인하지 못했습니다. MY에서 다시 확인할 수 있습니다.'), 2600);
+  }
 }
+/* 기존 호출 호환 */
+function applyProfile(p, msg) { saveProfile(); if (msg) toast(msg); }
 
 /* ---------- 화면 전환 ---------- */
 function showScreen(name) {
   state.screen = name;
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + name));
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.screen === name));
-  const showTabs = state.entered && name !== 'onboarding' && name !== 'shared';
+  const showTabs = state.entered && profileComplete() && name !== 'setup' && name !== 'intro' && name !== 'shared';
   $('#tabbar').classList.toggle('show', showTabs);
   if (name === 'home') renderHome();
   if (name === 'analysis') renderAnalysis();
   if (name === 'calendar') renderCalendar();
+  if (name === 'radar') renderRadar();
+  if (name === 'planner') renderPlanner();
   if (name === 'my') renderMy();
+  if (name === 'setup') fillSetup();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1201,6 +1978,132 @@ function closeSheet() {
   $('#overlay').classList.remove('open');
   $('#sheet').classList.remove('open');
   document.body.style.overflow = '';
+}
+
+/* ---------- 개업 체크리스트 (무료) ---------- */
+const PLANNER_STEPS = [
+  {
+    id: 'biz', n: 1, title: '사업자등록·인허가',
+    desc: '영업 전에 반드시 끝내야 하는 가장 앞 단계입니다.',
+    todos: ['사업자등록 신청 (홈택스 또는 세무서)', '업종 인허가 확인 (식품위생·미용업·제조 등)', '사업용 계좌 만들기'],
+    affil: [], ad: '세무·노무 상담 광고 자리'
+  },
+  {
+    id: 'lease', n: 2, title: '위치·임대차 계약',
+    desc: '나중에 바꾸기 가장 어려운 결정입니다. 문서로 확인하세요.',
+    todos: ['보증금·월세·권리금·관리비 조건 확인', '건물 용도와 업종 허가가 맞는지 확인', '전기·수도·가스 용량 확인'],
+    affil: [], ad: '상가 임대 매물 광고 자리'
+  },
+  {
+    id: 'sign', n: 3, title: '간판·인테리어',
+    desc: '첫인상을 정하는 단계. 공정 일정을 먼저 잡아 두세요.',
+    todos: ['간판·시트지 견적 2곳 이상 비교', '전기 공사 일정과 인테리어 일정 맞추기', '소방·피난 기준 확인'],
+    affil: ['plan-sign'], ad: '인테리어 업체 광고 자리'
+  },
+  {
+    id: 'pos', n: 4, title: '단말기·POS·주방 설비',
+    desc: '오픈 날 결제가 막히면 하루가 날아갑니다.',
+    todos: ['카드 단말기 신청·개통', 'POS·키오스크 설치와 메뉴 입력', '주방 설비 시운전 해 보기'],
+    affil: ['plan-pos', 'plan-kitchen'], ad: '카드단말기·POS 광고 자리'
+  },
+  {
+    id: 'fire', n: 5, title: '화재보험·배상책임',
+    desc: '한 번의 사고로 오픈 전 자금이 날아가지 않게.',
+    todos: ['화재보험 가입 (건물주 보험과 별도 확인)', '배상책임보험 조건 확인', '소화기·경보기 설치'],
+    affil: ['plan-fire'], ad: '보험 비교 광고 자리'
+  },
+  {
+    id: 'hygiene', n: 6, title: '위생·비품·소모품',
+    desc: '첫 손님을 받기 전 마지막 점검입니다.',
+    todos: ['위생용품·소모품 첫 발주', '청소·방역 한 번 돌리기', '쓰레기·분리배출 방식 확인'],
+    affil: ['plan-clean'], ad: '비품 도매 광고 자리'
+  },
+  {
+    id: 'open', n: 7, title: '오픈 알리기',
+    desc: '가게가 지도에 뜨지 않으면 없는 가게입니다.',
+    todos: ['네이버 플레이스·카카오맵 등록', '영업시간·메뉴·사진 올리기', '단골 후보 20명에게 오픈 소식 보내기'],
+    affil: [], ad: '지역 광고 자리'
+  }
+];
+function plannerState(id) {
+  const v = state.data.planner && state.data.planner[id];
+  return Array.isArray(v) ? v : [];
+}
+function plannerProgress() {
+  let done = 0, total = 0;
+  PLANNER_STEPS.forEach(st => {
+    const v = plannerState(st.id);
+    st.todos.forEach((_, i) => { total++; if (v[i]) done++; });
+  });
+  return { done, total, steps: PLANNER_STEPS.filter(st => {
+    const v = plannerState(st.id);
+    return st.todos.every((_, i) => v[i]);
+  }).length };
+}
+function renderPlanner() {
+  const host = $('#plannerBody');
+  if (!host) return;
+  const pr = plannerProgress();
+  const pct = pr.total ? Math.round(pr.done / pr.total * 100) : 0;
+
+  host.innerHTML = `
+    <div class="pl-progress">
+      <div class="top"><b>개업 준비 ${pr.steps}/${PLANNER_STEPS.length}단계</b><span>${pr.done}/${pr.total}개 완료</span></div>
+      <div class="pl-bar"><i id="plBar" style="width:${pct}%"></i></div>
+      <p class="hint" style="margin-top:8px">무료 체크리스트입니다. 각 단계마다 필요한 비품·서비스는 제휴·광고로 연결됩니다.</p>
+    </div>
+    ${PLANNER_STEPS.map(st => {
+      const v = plannerState(st.id);
+      const stepDone = st.todos.every((_, i) => v[i]);
+      const affs = (st.affil || []).map(id => { const a = affilLink(id); return a ? { id, ...a } : null; }).filter(Boolean);
+      return `<div class="pl-step${stepDone ? ' done' : ''}" data-step="${st.id}">
+        <div class="pl-head">
+          <span class="pl-num">${stepDone ? '✓' : st.n}</span>
+          <span class="tx"><b>${esc(st.title)}</b><p>${esc(st.desc)}</p></span>
+        </div>
+        <ul class="pl-todos">
+          ${st.todos.map((td, i) => `<label class="pl-todo${v[i] ? ' on' : ''}"><input type="checkbox" data-step="${st.id}" data-i="${i}"${v[i] ? ' checked' : ''}><span>${esc(td)}</span></label>`).join('')}
+        </ul>
+        <div class="pl-foot">
+          ${affs.map(a => `<a class="affil-chip" href="${esc(a.url)}" target="_blank" rel="sponsored noopener noreferrer" data-affil="${esc(a.id)}">${esc(a.title)}<em>제휴</em></a>`).join('')}
+          <div class="ad-slot"><b>광고</b>${esc(st.ad)}</div>
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="card">
+      <div class="card-title"><span class="nm">개업 날짜 정하기</span></div>
+      <p>개업·오픈 날짜는 길일 달력에서 사장님 사주와 그날 일진으로 고르세요. 왜 그 날이 좋은지 근거까지 보여 드립니다.</p>
+      <button class="btn-ghost" data-go="calendar" style="margin-top:10px">길일 달력에서 날짜 고르기</button>
+    </div>
+    <p class="hint" style="text-align:center;margin-top:14px">제휴·광고 표시된 항목은 해당 업체와의 제휴로 수익이 발생할 수 있습니다.</p>`;
+
+  $$('#plannerBody input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => {
+    const id = cb.dataset.step, i = Number(cb.dataset.i);
+    state.data.planner = state.data.planner || {};
+    const v = plannerState(id).slice();
+    v[i] = cb.checked;
+    state.data.planner[id] = v;
+    saveState();
+    const label = cb.closest('.pl-todo');
+    if (label) label.classList.toggle('on', cb.checked);
+    const st = PLANNER_STEPS.find(x => x.id === id);
+    const stepDone = st.todos.every((_, k) => v[k]);
+    const card = cb.closest('.pl-step');
+    if (card) {
+      card.classList.toggle('done', stepDone);
+      const num = card.querySelector('.pl-num');
+      if (num) num.textContent = stepDone ? '✓' : st.n;
+    }
+    const pr2 = plannerProgress();
+    const bar = $('#plBar');
+    if (bar) bar.style.width = (pr2.total ? Math.round(pr2.done / pr2.total * 100) : 0) + '%';
+    const top = host.querySelector('.pl-progress .top');
+    if (top) top.innerHTML = `<b>개업 준비 ${pr2.steps}/${PLANNER_STEPS.length}단계</b><span>${pr2.done}/${pr2.total}개 완료</span>`;
+    track('planner_step');
+    if (stepDone) toast(st.title + ' 단계를 마쳤습니다');
+  }));
+  $$('#plannerBody [data-affil]').forEach(a => a.addEventListener('click', () => track('affiliate_click')));
+  $$('#plannerBody [data-go]').forEach(el => el.addEventListener('click', () => showScreen(el.dataset.go)));
 }
 
 /* =========================================================
@@ -1513,10 +2416,9 @@ function renderShared(s) {
     date: s.date, bizKey: s.biz, total: s.total, jae: s.jae, son: s.son, seong: s.seong, biz
   }), '부적 링크를 복사했습니다'));
   $('#btnSharedStart').addEventListener('click', () => {
-    if (state.profile.biz) { showScreen('home'); return; }
+    if (profileComplete()) { state.entered = true; showScreen('home'); return; }
     state.profile.biz = s.biz;
-    fillOnboarding();
-    showScreen('onboarding');
+    showScreen('setup');
   });
   track('share_landing');
   showScreen('shared');
@@ -1526,20 +2428,30 @@ function renderShared(s) {
    10. 이벤트 연결
    ========================================================= */
 function bindEvents() {
-  /* 온보딩 */
+  /* 첫 화면 */
+  const btnIntro = $('#btnIntroStart');
+  if (btnIntro) btnIntro.addEventListener('click', () => { track('setup_start'); showScreen('setup'); });
+
+  /* 정보 입력 */
   const obBiz = $('#ob-biz');
   if (obBiz) obBiz.addEventListener('click', e => {
     const b = e.target.closest('.biz-btn'); if (!b) return;
     $$('#ob-biz .biz-btn').forEach(c => c.classList.remove('on'));
     b.classList.add('on');
   });
-  const btnStart = $('#btnStart');
-  if (btnStart) btnStart.addEventListener('click', () => {
-    const chip = $('#ob-biz .biz-btn.on');
-    if (!chip) { toast('업종을 먼저 골라 주세요'); return; }
-    applyProfile({ birth: $('#ob-birth').value, time: $('#ob-time').value, biz: chip.dataset.biz });
-    showScreen('home');
-    track('first_fortune');
+  $$('#st-cal .seg-btn').forEach(b => b.addEventListener('click', () => { setSeg('#st-cal', 'cal', b.dataset.cal); syncLunarUI(); }));
+  $$('#st-gender .seg-btn').forEach(b => b.addEventListener('click', () => setSeg('#st-gender', 'gender', b.dataset.gender)));
+  const bd = $('#st-birth');
+  if (bd) bd.addEventListener('change', syncLunarUI);
+  const leap = $('#st-leap');
+  if (leap) leap.addEventListener('change', syncLunarUI);
+  const btnRegion = $('#btnRegionCheck');
+  if (btnRegion) btnRegion.addEventListener('click', () => checkRegion(true));
+  const btnSave = $('#btnSetupSave');
+  if (btnSave) btnSave.addEventListener('click', saveProfile);
+  ['st-sigungu', 'st-dong'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); checkRegion(true); } });
   });
 
   /* 시트 */
@@ -1570,12 +2482,7 @@ function bindEvents() {
     state.selDay = null; renderCalendar();
   });
 
-  /* 플래너 */
-  const pn = $('#btnPlannerNotify');
-  if (pn) pn.addEventListener('click', () => {
-    state.data.plannerAsk = true; saveState();
-    toast('열리면 이 기기에서 먼저 알려 드릴게요');
-  });
+  /* 플래너 — 카드별로 직접 바인딩한다 */
   $$('[data-go]').forEach(el => {
     if (el.closest('#anBody')) return;
     el.addEventListener('click', () => showScreen(el.dataset.go));
@@ -1583,16 +2490,17 @@ function bindEvents() {
 }
 
 function openMenu() {
-  const f = state.fortune;
+  const f = state.fortune || computeFortune(state.profile, kstToday());
   openSheet('사장님 장사운', `
     <div class="card" style="margin-top:2px">
-      <p class="gold">${dateLabel(kstToday())}</p>
+      <p class="gold">${dateLabel(kstToday())} · ${esc(regionLabel())}</p>
       <p style="margin-top:6px">${f.total}점 · ${f.bandLabel} — ${esc(f.headline)}</p>
     </div>
     <div class="card">
       <button class="btn-ghost" data-sheet-go="analysis" style="margin-top:0">오늘 자세히 (사주·일진)</button>
       <button class="btn-ghost" data-sheet-go="calendar" style="margin-top:8px">길일 달력</button>
-      <button class="btn-ghost" data-sheet-go="planner" style="margin-top:8px">개업 플래너</button>
+      <button class="btn-ghost" data-sheet-go="radar" style="margin-top:8px">동네 레이더</button>
+      <button class="btn-ghost" data-sheet-go="planner" style="margin-top:8px">개업 체크리스트</button>
       <button class="btn-ghost" data-sheet-go="my" style="margin-top:8px">MY · 내 사주</button>
       <button class="btn-ghost" id="mSave" style="margin-top:8px">오늘 부적 저장 · 공유</button>
     </div>
@@ -1665,23 +2573,27 @@ function init() {
   track('landing_view');
 
   bindEvents();
-  fillOnboarding();
+  fillSetup();
 
   const shared = parseShare();
-  if (state.profile.biz) {
+  if (shared) {
+    if (profileComplete()) {
+      state.entered = true;
+      state.fortune = computeFortune(state.profile, t);
+    }
+    renderShared(shared);
+  } else if (profileComplete()) {
     state.entered = true;
     state.fortune = computeFortune(state.profile, t);
-    if (shared) {
-      state.fortune = state.fortune || computeFortune(state.profile, t);
-      renderShared(shared);
-    } else {
-      renderHome(); renderAnalysis(); renderMy(); renderCalendar();
-      showScreen('home');
-    }
-  } else if (shared) {
-    renderShared(shared);
+    renderHome(); renderAnalysis(); renderMy(); renderCalendar();
+    showScreen('home');
+    track('fortune_open');
+  } else if (state.profile.biz || state.profile.birth) {
+    /* B1에서 넘어온 사장님: 남은 정보(동네·성별)만 받는다 */
+    showScreen('setup');
   } else {
-    showScreen('onboarding');
+    showScreen('intro');
+    track('intro_view');
   }
 
   setInterval(checkDateRollover, 60000);

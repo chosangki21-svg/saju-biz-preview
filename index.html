@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#FCFBF7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="사장님 장사운">
-<meta name="description" content="업종만 고르면 바로 오늘의 부적. 사장님 사주와 오늘 일진(60갑자·십성)으로 보는 오늘의 장사운, 오늘의 가게 체크 한 가지. 회원가입 없이 무료.">
+<meta name="description" content="사장님 전용 매일 장사운 부적과 내 가게 동네 상권·산단 레이더. 사주와 오늘 일진으로 보는 사업·재물·손님 운, 길일 근거, 같은 업종 경쟁점·상가 실거래·인근 산단 가동률까지. 회원가입 없이 무료.">
 <title>사장님 장사운 — 오늘의 사업운 부적</title>
 
 <!-- 카카오톡·문자 링크 미리보기 -->
@@ -78,38 +78,117 @@
   </section>
 
   <!-- ============================================================
-       온보딩 (무가입 · 업종만 고르면 바로)
+       첫 화면 (정체성 소개) — 바로 운세를 띄우지 않는다
        ============================================================ -->
-  <section class="screen active" id="screen-onboarding">
-    <div class="topbar" style="grid-template-columns:1fr">
-      <div class="title-block">
-        <h1>사장님 장사운</h1>
-        <p class="sub">매일 아침, 오늘의 부적 한 장</p>
+  <section class="screen active" id="screen-intro">
+    <div class="intro-hero">
+      <span class="intro-mark cjk" aria-hidden="true">福</span>
+      <p class="intro-kicker">사장님 전용 · 매일 아침 한 장</p>
+      <h1>사장님 장사운</h1>
+      <p class="intro-sub">오늘의 장사운 부적 +<br>내 가게 동네 상권·산단 레이더</p>
+    </div>
+
+    <div class="intro-showcase">
+      <div class="intro-amulet" aria-hidden="true">
+        <span class="ia-frame"></span>
+        <span class="ia-top cjk">사업</span>
+        <span class="ia-top cjk">대박</span>
+        <span class="ia-sub">바라는 모든 일이<br>잘 풀립니다</span>
+        <span class="ia-seal cjk">大吉</span>
+      </div>
+      <div class="intro-points">
+        <div class="ip">
+          <b>① 매일 아침 장사운</b>
+          <span>사장님 사주와 오늘 일진으로 사업·재물·손님 운을 부적 한 장에</span>
+        </div>
+        <div class="ip">
+          <b>② 왜 이 날이 길일인지</b>
+          <span>계약·개업·개시·인사, 근거를 쉬운 말로 함께</span>
+        </div>
+        <div class="ip">
+          <b>③ 내 가게 동네 레이더</b>
+          <span>같은 업종 경쟁점 수 · 최근 상가 실거래 · 인근 산단 가동률</span>
+        </div>
       </div>
     </div>
-    <div class="intro">
-      <div class="mark cjk">吉</div>
-      <h2>오늘의 사업운</h2>
-      <p>업종만 고르면 바로 오늘 부적이 나옵니다.<br>생년월일을 넣으면 사장님 사주까지 반영합니다.</p>
+
+    <button class="btn-primary" id="btnIntroStart">내 가게 정보 넣고 시작</button>
+    <p class="hint" style="text-align:center;margin-top:10px">회원가입 없음 · 입력한 정보는 이 기기에만 저장됩니다.</p>
+    <div class="intro-foot">
+      <span>공공데이터 기반 상권 참고</span><i></i><span>재미로 보는 운세</span>
     </div>
+  </section>
+
+  <!-- ============================================================
+       내 가게 정보 입력 (저장 후에만 오늘 부적이 열린다)
+       ============================================================ -->
+  <section class="screen" id="screen-setup">
+    <div class="topbar" style="grid-template-columns:1fr">
+      <div class="title-block left">
+        <h1 style="font-size:19px;letter-spacing:1.4px">내 가게 정보</h1>
+        <p class="sub">한 번만 넣으면 다음 방문부터 바로 열립니다</p>
+      </div>
+    </div>
+
+    <div class="setup-intro">
+      <b>사장님 기준으로 하루를 계산합니다.</b>
+      <p>생년월일과 가게 동네를 넣으면 오늘 부적과 동네 레이더가 사장님 기준으로 열립니다.</p>
+      <div class="setup-steps"><span class="on">1 정보 입력</span><i></i><span>2 오늘 장사운</span><i></i><span>3 동네 레이더</span></div>
+    </div>
+
     <div class="form-card">
+      <div class="card-title" style="margin-bottom:12px"><span class="nm">사장님 정보</span><span class="badge">사주 계산</span></div>
+
+      <div class="field">
+        <label>생년월일 <b>*</b></label>
+        <div class="seg" id="st-cal" role="group" aria-label="양력 음력 선택">
+          <button type="button" class="seg-btn on" data-cal="solar">양력</button>
+          <button type="button" class="seg-btn" data-cal="lunar">음력</button>
+        </div>
+        <input class="input" type="date" id="st-birth" value="" min="1930-01-01" max="2026-12-31" autocomplete="bday">
+        <label class="leap-row" id="st-leap-row" hidden>
+          <input type="checkbox" id="st-leap"> <span>윤달(음력)로 입력</span>
+        </label>
+        <p class="hint" id="st-birth-hint">양력 생일을 넣어 주세요. 음력을 고르면 양력으로 바꿔 계산합니다.</p>
+      </div>
+
+      <div class="field">
+        <label>태어난 시간 <span class="opt">(모르면 '모름')</span></label>
+        <select class="input" id="st-time"></select>
+      </div>
+
+      <div class="field">
+        <label>성별 <span class="opt">(대운·해석 참고)</span></label>
+        <div class="seg" id="st-gender" role="group" aria-label="성별 선택">
+          <button type="button" class="seg-btn" data-gender="m">남</button>
+          <button type="button" class="seg-btn" data-gender="f">여</button>
+          <button type="button" class="seg-btn on" data-gender="">선택 안 함</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-title" style="margin-bottom:12px"><span class="nm">가게 정보</span><span class="badge">업종·동네</span></div>
+
       <div class="field">
         <label>업종 <b>*</b></label>
         <div class="biz-grid" id="ob-biz"></div>
       </div>
+
       <div class="field">
-        <label>생년월일 <span class="opt">(선택 · 사주 반영)</span></label>
-        <input class="input" type="date" id="ob-birth" value="" max="2026-12-31" autocomplete="bday">
-        <p class="hint">비워 두어도 오늘 일진과 업종으로 부적이 나옵니다.</p>
+        <label>가게 동네 <b>*</b></label>
+        <div class="region-grid">
+          <select class="input" id="st-sido" aria-label="시/도"></select>
+          <input class="input" id="st-sigungu" placeholder="시/군/구 (예: 천안시 동남구)" autocomplete="off">
+          <input class="input" id="st-dong" placeholder="동/읍/면 (예: 청당동)" autocomplete="off">
+        </div>
+        <button class="btn-ghost small" id="btnRegionCheck" type="button">동네 확인</button>
+        <p class="hint" id="st-region-status">동네를 확인하면 같은 업종 경쟁점·실거래·산단 레이더가 열립니다.</p>
       </div>
-      <div class="field">
-        <label>태어난 시간 <span class="opt">(선택)</span></label>
-        <select class="input" id="ob-time"></select>
-      </div>
-      <p class="hint">입력한 정보는 이 기기 안에만 저장됩니다. 언제든 MY에서 바꿀 수 있습니다.</p>
     </div>
-    <button class="btn-primary" id="btnStart">내 부적 뽑기</button>
-    <p class="hint" style="text-align:center;margin-top:12px">회원가입·앱 설치 없이 바로 볼 수 있습니다.</p>
+
+    <button class="btn-primary" id="btnSetupSave">저장하고 오늘 장사운 보기</button>
+    <p class="hint" style="text-align:center;margin-top:10px">입력한 정보는 이 기기 안에만 저장되고 서버로 보내지 않습니다.<br>동네는 시/군/구 단위까지만 프록시에 전달됩니다.</p>
   </section>
 
   <!-- ============================================================
@@ -305,6 +384,9 @@
       </div>
 
       <div class="home-main">
+        <!-- 동네 레이더 요약 (공공데이터) -->
+        <div class="r-card" id="radarMini" style="margin-top:0;margin-bottom:12px"></div>
+
         <!-- 오늘의 가게 체크 -->
         <div class="check-card" id="checkCard"></div>
 
@@ -390,37 +472,29 @@
   </section>
 
   <!-- ============================================================
-       개업 플래너 (2차 확장 티저)
+       동네 상권 · 산단 레이더 (공공데이터 3종)
+       ============================================================ -->
+  <section class="screen" id="screen-radar">
+    <div class="topbar" style="grid-template-columns:1fr">
+      <div class="title-block left">
+        <h1 style="font-size:19px;letter-spacing:1.4px">동네 레이더</h1>
+        <p class="sub" id="radarSub">내 가게 동네 상권·산단</p>
+      </div>
+    </div>
+    <div id="radarBody"></div>
+  </section>
+
+  <!-- ============================================================
+       개업 체크리스트 (무료 · 제휴/광고 전환)
        ============================================================ -->
   <section class="screen" id="screen-planner">
     <div class="topbar" style="grid-template-columns:1fr">
       <div class="title-block left">
-        <h1 style="font-size:19px;letter-spacing:1.4px">개업 플래너</h1>
-        <p class="sub">개업 날짜와 준비 할 일</p>
+        <h1 style="font-size:19px;letter-spacing:1.4px">개업 체크리스트</h1>
+        <p class="sub">무료 · 단계별로 하나씩</p>
       </div>
     </div>
-    <div class="teaser">
-      <span class="soon">2차 확장 · 준비 중</span>
-      <h3 class="tt" style="margin-top:12px">개업 날짜, 조금 더 확실하게</h3>
-      <p class="tp">희망 기간과 준비 상황(장비 설치·인력·공사)을 넣으면 후보일과 날짜별 이유, D-14·D-7·D-1 체크리스트를 정리해 드립니다.</p>
-      <div class="price"><b>9,900원</b><span>/ 개업 계획 1건 · 가격 가설</span></div>
-      <div class="sample">
-        <p class="kicker" style="margin:0 0 6px">결과 예시 (카페 · 2월 오픈)</p>
-        <div class="srow"><span class="d">2월 6일</span><span>장비 설치 완료 전</span><span class="why">제외</span></div>
-        <div class="srow"><span class="d">2월 9일</span><span>준비 가능 · 평일</span><span class="why">후보</span></div>
-        <div class="srow"><span class="d">2월 13일</span><span>준비 가능 · 선호 요일</span><span class="why">추천</span></div>
-      </div>
-      <button class="btn-ghost" id="btnPlannerNotify">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15.5V11a6 6 0 1 0-12 0v4.5L4.6 18h14.8L18 15.5Z"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
-        열리면 알려 주세요
-      </button>
-    </div>
-    <div class="card">
-      <div class="card-title"><span class="nm">지금 바로 쓸 수 있는 것</span></div>
-      <p>개업 날짜를 고르기 전에 <b>길일 달력</b>에서 이번 달 대박일과 계약길일을 먼저 확인해 보세요. 사장님 사주와 그날 일진을 함께 본 결과입니다.</p>
-      <button class="btn-ghost" data-go="calendar" style="margin-top:10px">길일 달력 열기</button>
-    </div>
-    <p class="hint" style="text-align:center;margin-top:14px">결제는 연결되어 있지 않습니다. B1 무료 체험 범위입니다.</p>
+    <div id="plannerBody"></div>
   </section>
 
   <!-- ============================================================
@@ -446,9 +520,13 @@
       <svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/></svg>
       <span class="tab-lbl">달력</span>
     </button>
+    <button class="tab" data-screen="radar">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 4v3M20 12h-3M12 20v-3M4 12h3"/></svg>
+      <span class="tab-lbl">레이더</span>
+    </button>
     <button class="tab" data-screen="planner">
       <svg viewBox="0 0 24 24"><path d="M4 7.5h16M7.5 4v3.5M16.5 4v3.5"/><rect x="4" y="7.5" width="16" height="12.5" rx="2.5"/><path d="M8 12h3M8 15.6h6"/></svg>
-      <span class="tab-lbl">개업 플래너</span>
+      <span class="tab-lbl">개업</span>
     </button>
     <button class="tab" data-screen="my">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 3.9-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg>
@@ -463,8 +541,25 @@
   <div class="sheet-head"><h3 id="sheetTitle">오늘의 부적</h3><button id="sheetClose" aria-label="닫기">✕</button></div>
   <div class="sheet-body" id="sheetBody"></div>
 </div>
+<div class="ad-modal" id="adModal" role="dialog" aria-modal="true" aria-labelledby="adTitle">
+  <div class="ad-box">
+    <span class="ad-tag">광고</span>
+    <h3 id="adTitle">광고 보고 열기</h3>
+    <div class="ad-holder">
+      <b>보상형 광고 자리</b>
+      <span>광고 SDK 연결 전 데모 화면입니다.</span>
+    </div>
+    <div class="ad-count" id="adCount">3</div>
+    <div class="btn-row">
+      <button class="btn-ghost" id="adClose">닫기</button>
+      <button class="btn-primary" id="adDone" disabled>열기</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="assets/app-config.js"></script>
+<script src="assets/api-client.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

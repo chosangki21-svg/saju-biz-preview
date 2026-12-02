@@ -1,0 +1,17 @@
+name = "jangsawun-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# workers.dev 주소로 바로 배포 (커스텀 도메인은 나중에)
+workers_dev = true
+
+[vars]
+# 브라우저에서 이 프록시를 호출할 수 있는 오리진만 허용
+ALLOWED_ORIGINS = "https://chosangki21-svg.github.io,http://localhost:8000,http://127.0.0.1:8000,http://127.0.0.1:8787"
+
+# 산단 통계는 분기 단위로 늦게 올라온다. 최신 확인된 분기부터 역순으로 시도.
+# (2026-12-02 확인: 2024년 1분기까지 제공)
+# INDPARK_MONTHS = "202403,202402,202401"
+
+# 인증키는 여기에 쓰지 않는다:
+#   npx wrangler secret put DATA_GO_KR_KEY
