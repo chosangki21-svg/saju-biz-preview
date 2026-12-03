@@ -93,10 +93,11 @@ body{
   background:radial-gradient(50% 48% at 50% 50%, rgba(185,28,28,.13), rgba(185,28,28,.04) 58%, rgba(0,0,0,0) 74%);
   filter:blur(28px);pointer-events:none;
 }
-.amulet-stage{position:relative;display:flex;justify-content:center;width:62%;max-width:248px;
-  animation:floaty 8s ease-in-out infinite;}
+.amulet-stage{position:relative;display:flex;justify-content:center;width:62%;max-width:248px;}
+/* 흘러가는 애니메이션은 부적 그림에만 — 저장 버튼은 제자리에 둔다(움직이는 버튼은 누르기 어렵다) */
+.amulet-stage > svg{animation:floaty 8s ease-in-out infinite;}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@media(prefers-reduced-motion:reduce){.amulet-stage{animation:none}}
+@media(prefers-reduced-motion:reduce){.amulet-stage > svg{animation:none}}
 #amuletSvg,.amulet-clone{position:relative;width:100%;height:auto;display:block;
   filter:drop-shadow(0 20px 26px rgba(140,28,22,.20)) drop-shadow(0 3px 7px rgba(120,26,20,.14));
   forced-color-adjust:none;-webkit-forced-color-adjust:none}

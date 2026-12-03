@@ -1795,8 +1795,7 @@ function renderAnalysis() {
     </div>`}
     <div class="hero">
       <div class="big">${f.total}<small>점</small></div>
-      <div class="cap">오늘의 장사운 · ${f.gzKr}일 · ${f.shinKr}일</div>
-      <div class="badge">${f.bandLabel}</div>
+      <div class="cap">오늘의 장사운 · ${f.gzKr}일 · ${f.shinKr}일 · ${f.bandLabel}</div>
       <div class="sub-scores">
         <div><div class="k">재물운</div><div class="v">${f.jae}</div></div>
         <div><div class="k">손님운</div><div class="v">${f.son}</div></div>
@@ -3018,6 +3017,13 @@ function bindEvents() {
   $('#btnPngMain').addEventListener('click', exportPng);
   $('#btnCopyMain').addEventListener('click', () => copyText(kakaoText(state.fortune), '카톡에 붙여 넣을 문구를 복사했어요'));
   $('#btnMore').addEventListener('click', () => showScreen('analysis'));
+  $('#btnAnBack').addEventListener('click', () => showScreen('home'));
+  const setupBack = $('#btnSetupBack');
+  if (setupBack) setupBack.addEventListener('click', () => {
+    const back = state.setup.returnTo;
+    state.setup.returnTo = null;
+    showScreen(back === 'my' ? 'my' : (state.entered ? 'home' : 'intro'));
+  });
   $('#btnSaveAmuletTop').addEventListener('click', openShareSheet);
   $('#btnAnSave').addEventListener('click', openShareSheet);
   $('#btnMenu').addEventListener('click', openMenu);
@@ -3160,6 +3166,18 @@ function init() {
 
   setInterval(checkDateRollover, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDateRollover(); });
+  /* 안드로이드 WebView 뒤로가기 — 앱이 window.JangsaBack() 을 부르면 화면부터 닫는다 */
+  window.JangsaBack = function () {
+    if (document.querySelector('#sheet.open')) { closeSheet(); return true; }
+    const ad = document.querySelector('#adModal.open');
+    if (ad) { const c = $('#adClose'); if (c) c.click(); return true; }
+    const cur = state.screen;
+    if (cur && ['home', 'calendar', 'radar', 'planner', 'my'].indexOf(cur) < 0) {
+      showScreen(state.entered ? 'home' : 'intro');
+      return true;
+    }
+    return false;
+  };
   window.addEventListener('popstate', () => { /* 링크로 들어온 뒤 뒤로가기는 화면 상태를 유지 */ });
 }
 
