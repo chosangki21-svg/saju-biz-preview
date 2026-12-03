@@ -1,5 +1,5 @@
 /* =========================================================================
-   사장님 장사운 — B1
+   부자되는 사장님 운세 — B1
    무가입 체험 · 만세력(60갑자 일진·십성) 실제 계산 · 업종 맞춤 해석
    · 오늘의 가게 체크 · 부적 PNG 저장 · 카톡 공유(링크로 받은 사람도 자기 부적)
    ========================================================================= */
@@ -533,7 +533,7 @@ const BIZ_ORDER = ['food', 'cafe', 'retail', 'factory', 'beauty', 'online'];
 /* 화면 버튼에 쓰는 짧은 이름 (목록은 B5 요구: 음식점·카페·소매·제조·미용·온라인) */
 const BIZ_SHORT = { food: '음식점', cafe: '카페', retail: '소매', factory: '제조', beauty: '미용', online: '온라인' };
 
-/* 업종을 아직 고르지 않은 사장님 — 업종에 기대지 않는 공통 장사운·가게 체크.
+/* 업종을 아직 고르지 않은 사장님 — 업종에 기대지 않는 공통 운세·가게 체크.
    B5: 입력 0개로도 오늘 부적과 가게 챙길 일이 나와야 한다. */
 const COMMON_BIZ = {
   label: '우리 가게', el: null, ch: '店', sub: '업종 공통',
@@ -1131,9 +1131,9 @@ function renderModeNote() {
   } else {
     el.className = 'mode-note';
     el.innerHTML = p.biz
-      ? `<span class="mn-k">오늘의 공통 장사운</span>
+      ? `<span class="mn-k">오늘의 공통 운세</span>
       <span class="mn-t">날짜·일진에 ${esc(biz.label)} 기운을 더했어요. 생일을 넣기 전에는 사장님 사주 점수가 아닙니다.</span>`
-      : `<span class="mn-k">오늘의 공통 장사운</span>
+      : `<span class="mn-k">오늘의 공통 운세</span>
       <span class="mn-t">날짜·일진 기준이에요. 생일을 넣기 전에는 사장님 사주 점수가 아닙니다.</span>`;
   }
 }
@@ -1756,7 +1756,7 @@ function renderAnalysis() {
     </div>
     <p class="hint" style="margin-top:12px">일간 <b style="color:#8A6A1F">${STEMS[chart.day.s].ch}(${STEMS[chart.day.s].kr}·${STEMS[chart.day.s].el})</b>${josa(STEMS[chart.day.s].el, '이/가')} 사장님의 중심 기운이에요. 아래 글자는 그 기운에서 본 십성입니다.</p>`
     : `<div class="card" style="border-color:#EFDFC0;background:#FFFDF7;margin-top:0">
-        <p>생일을 넣으면 사장님 사주와 십성까지 같이 봐 드려요. 지금은 오늘 일진과 업종 기운만 반영한 공통 장사운이에요.</p>
+        <p>생일을 넣으면 사장님 사주와 십성까지 같이 봐 드려요. 지금은 오늘 일진과 업종 기운만 반영한 공통 운세예요.</p>
         <button class="btn-ghost" type="button" data-birth-open style="margin-top:10px">내 생일로 맞춤 풀이 보기</button>
       </div>`;
 
@@ -1790,12 +1790,12 @@ function renderAnalysis() {
 
   $('#anBody').innerHTML = `
     ${chart ? '' : `<div class="guest-note">
-      <div class="gn-tx"><b>지금은 날짜·일진 기준 공통 장사운</b><span>사장님 사주로 본 점수는 생일을 넣어야 나옵니다.</span></div>
+      <div class="gn-tx"><b>지금은 날짜·일진 기준 공통 운세</b><span>사장님 사주로 본 점수는 생일을 넣어야 나옵니다.</span></div>
       <button class="btn-mini" type="button" data-birth-open>생일 넣기</button>
     </div>`}
     <div class="hero">
       <div class="big">${f.total}<small>점</small></div>
-      <div class="cap">오늘의 장사운 · ${f.gzKr}일 · ${f.shinKr}일 · ${f.bandLabel}</div>
+      <div class="cap">오늘의 운세 · ${f.gzKr}일 · ${f.shinKr}일 · ${f.bandLabel}</div>
       <div class="sub-scores">
         <div><div class="k">재물운</div><div class="v">${f.jae}</div></div>
         <div><div class="k">손님운</div><div class="v">${f.son}</div></div>
@@ -2023,7 +2023,7 @@ function renderMy() {
       ${pillarBoxHTML('日', chart.day, 'me', chart)}
       ${pillarBoxHTML('月', chart.month, '', chart)}
       ${pillarBoxHTML('年', chart.year, '', chart)}
-    </div>` : `<p class="hint" style="margin-top:0">지금은 날짜·일진 기준 공통 장사운입니다. 생일을 넣으면 사주 네 기둥까지 보여 드려요.</p>
+    </div>` : `<p class="hint" style="margin-top:0">지금은 날짜·일진 기준 공통 운세입니다. 생일을 넣으면 사주 네 기둥까지 보여 드려요.</p>
     <button class="btn-ghost" type="button" data-birth-open>내 생일로 맞춤 풀이 보기</button>`;
 
   const last7 = (() => {
@@ -2079,7 +2079,7 @@ function renderMy() {
 
     <button class="btn-ghost" id="mySaveAmulet">오늘 부적 저장 · 공유하기</button>
     <button class="btn-ghost" id="myReset" style="border-color:#F0CFC9;color:#C22722">저장한 정보 지우고 처음부터</button>
-    <p class="hint" style="text-align:center;margin-top:16px">장사운은 재미로 보는 오늘의 참고입니다.<br>계약·투자 같은 큰 결정은 사장님 판단으로.</p>
+    <p class="hint" style="text-align:center;margin-top:16px">운세는 재미로 보는 오늘의 참고입니다.<br>계약·투자 같은 큰 결정은 사장님 판단으로.</p>
   `;
 
   const edit = $('#btnMyEdit');
@@ -2282,7 +2282,7 @@ async function saveProfile() {
   const back = state.setup.returnTo;
   state.setup.returnTo = null;
   showScreen(back === 'my' ? 'my' : 'home');
-  toast(back === 'my' ? '저장했어요' : '저장했어요. 오늘 장사운 열었어요');
+  toast(back === 'my' ? '저장했어요' : '저장했어요. 오늘 운세 열었어요');
   if (!region.resolved) {
     setTimeout(() => toast('동네를 확인하지 못했어요. 내 정보에서 다시 해 볼 수 있어요.'), 2600);
   }
@@ -2646,7 +2646,7 @@ function shareUrl(f) {
 }
 function kakaoText(f) {
   return [
-    `[사장님 장사운] ${dstr(f.date)} · ${f.biz.label}`,
+    `[부자되는 사장님 운세] ${dstr(f.date)} · ${f.biz.label}`,
     `오늘 ${f.total}점 · ${f.bandLabel}`,
     `"${f.headline}"`,
     `재물 ${f.jae} · 손님 ${f.son} · 성장 ${f.seong}`,
@@ -2735,7 +2735,7 @@ async function buildPngCanvas() {
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#A87F2C'; ctx.font = `600 22px ${SANS}`;
-  ctx.fillText('사 장 님   장 사 운', W / 2, 108);
+  ctx.fillText('부 자 되 는   사 장 님   운 세', W / 2, 108);
   ctx.fillStyle = '#8C8578'; ctx.font = `18px ${SANS}`;
   ctx.fillText(`${f.date.getFullYear()}.${pad2(f.date.getMonth() + 1)}.${pad2(f.date.getDate())} (${DOW[f.date.getDay()]}) · ${f.biz.label}`, W / 2, 144);
 
@@ -2744,7 +2744,7 @@ async function buildPngCanvas() {
 
   const y0 = ay + ah + 86;
   ctx.fillStyle = '#1C1917'; ctx.font = `500 34px ${SERIF}`;
-  ctx.fillText('오늘의 장사운', W / 2 - 96, y0);
+  ctx.fillText('오늘의 운세', W / 2 - 96, y0);
   ctx.fillStyle = '#C22722'; ctx.font = `700 60px ${SERIF}`;
   ctx.fillText(String(f.total), W / 2 + 104, y0 + 2);
   ctx.fillStyle = '#8C8578'; ctx.font = `24px ${SANS}`;
@@ -2780,7 +2780,7 @@ async function buildPngCanvas() {
   ctx.fillStyle = '#8C8578'; ctx.font = `19px ${SANS}`;
   ctx.fillText(`오늘의 가게 체크 · ${todayCheck(state.profile, f.date).text.slice(0, 34)}`, W / 2, 1444);
   ctx.fillStyle = '#9A9386'; ctx.font = `17px ${SANS}`;
-  ctx.fillText('매일 아침, 사장님의 장사운', W / 2, 1480);
+  ctx.fillText('매일 아침, 부자되는 사장님 운세', W / 2, 1480);
   ctx.fillStyle = '#B5AC9C'; ctx.font = `15px ${SANS}`;
   ctx.fillText('chosangki21-svg.github.io/saju-biz-preview', W / 2, 1512);
   return c;
@@ -2790,7 +2790,7 @@ async function exportPng() {
   try {
     const c = await buildPngCanvas();
     const a = document.createElement('a');
-    a.download = `장사운_${ymd(state.fortune.date)}.png`;
+    a.download = `사장님운세_${ymd(state.fortune.date)}.png`;
     a.href = c.toDataURL('image/png');
     document.body.appendChild(a); a.click(); a.remove();
     toast('부적 이미지를 저장했어요');
@@ -2807,7 +2807,7 @@ async function shareCard() {
   if (navigator.share) {
     try {
       /* 파일을 동봉하면 일부 브라우저가 링크를 빼고 보낸다. 링크가 반드시 가도록 글·링크만 보낸다. */
-      await navigator.share({ title: '사장님 장사운 — 오늘의 부적', text, url });
+      await navigator.share({ title: '부자되는 사장님 운세 — 오늘의 부적', text, url });
       return;
     } catch (e) {
       if (e && e.name === 'AbortError') return;   /* 사용자가 공유를 취소함 */
@@ -3048,7 +3048,7 @@ function bindEvents() {
 
 function openMenu() {
   const f = state.fortune || computeFortune(state.profile, kstToday());
-  openSheet('사장님 장사운', `
+  openSheet('부자되는 사장님 운세', `
     <div class="card" style="margin-top:2px">
       <p class="gold">${dateLabel(kstToday())} · ${esc(regionLabel())}</p>
       <p style="margin-top:6px">${f.total}점 · ${f.bandLabel} — ${esc(f.headline)}</p>

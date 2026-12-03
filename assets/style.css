@@ -1,5 +1,5 @@
 /* =========================================================================
-   사장님 장사운 — B3 (큰 글씨 · 고대비 · 사람 말투)
+   부자되는 사장님 운세 — B3 (큰 글씨 · 고대비 · 사람 말투)
    라이트 전용. 삼성 인터넷·크롬 강제 다크모드 반전을 막는다.
    원칙: 흰 둥근 박스를 반복하지 않는다. 여백 + 얇은 선 + 큰 타이포로 나눈다.
    ========================================================================= */
@@ -75,6 +75,8 @@ body{
 .brand-mark span{position:relative;font-family:var(--serif);font-size:19px;font-weight:700;color:#8A6A1F;line-height:1;transform:translateY(-1px)}
 .title-block{text-align:center;min-width:0}
 .title-block h1{margin:0;font-weight:800;font-size:26px;letter-spacing:-.4px;color:var(--ink);line-height:1.3}
+/* 홈 상단 브랜드명 — 390px 폭에서 좌우 버튼 사이(약 246px)에 한 줄로 들어가야 한다 */
+.title-block h1.brand-name{font-size:21px;letter-spacing:-.5px;line-height:1.25;white-space:nowrap}
 .title-block .sub{margin:6px 0 0;font-size:15px;letter-spacing:-.1px;color:var(--muted);font-weight:500}
 .title-block.left{text-align:left}
 .icon-btn{
@@ -728,7 +730,7 @@ select.input{
 .r-tip.r-tip-mini{margin-top:16px}
 
 /* =========================================================================
-   B5 — 무입력 첫 부적: 업종 한 번, 공통 장사운 표시, 받은 부적 배너
+   B5 — 무입력 첫 부적: 업종 한 번, 공통 운세 표시, 받은 부적 배너
    ========================================================================= */
 .biz-quick-wrap{margin-top:14px}
 .bqz-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:9px}
