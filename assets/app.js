@@ -2821,7 +2821,7 @@ function openShareSheet() {
   openSheet('오늘 부적 저장 · 공유', `
     <div class="share-wrap">
       <div class="share-card">
-        <div class="sh-top">사 장 님  장 사 운</div>
+        <div class="sh-top">부 자 되 는  사 장 님  운 세</div>
         <div class="sh-date">${f.date.getFullYear()}.${pad2(f.date.getMonth() + 1)}.${pad2(f.date.getDate())} (${DOW[f.date.getDay()]})</div>
         <div class="sh-amu" id="shareAmuletHost"></div>
         <div class="sh-score">오늘의 총운 <b>${f.total}</b>점</div>
